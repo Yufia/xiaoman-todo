@@ -1,0 +1,82 @@
+{
+  "name": "xiaoman-todo",
+  "version": "1.0.0",
+  "description": "小满待办 —— 便签、日历与桌宠三合一的 Windows 桌面待办小工具",
+  "main": "main.js",
+  "author": "Xiaoman Desk",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/logic.test.js",
+    "test:e2e": "node scripts/e2e.js",
+    "icons": "python scripts/make_icons.py",
+    "dist": "npm run icons && electron-builder --win",
+    "pack": "npm run icons && electron-builder --win --dir"
+  },
+  "devDependencies": {
+    "electron": "38.8.6",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  },
+  "build": {
+    "appId": "com.xiaoman.todo",
+    "productName": "小满待办",
+    "copyright": "Copyright © 2026 Xiaoman Desk",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "shared/**/*",
+      "src/**/*",
+      "assets/icon.png",
+      "assets/icon.ico",
+      "assets/tray.png",
+      "package.json",
+      "!tests/**",
+      "!scripts/**",
+      "!screenshots/**",
+      "!dist/**",
+      "!release/**"
+    ],
+    "asar": true,
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "XiaomanTodo-${version}-${arch}-${target}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "小满待办",
+      "installerLanguages": [
+        "zh_CN"
+      ],
+      "language": "2052",
+      "artifactName": "XiaomanTodo-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "XiaomanTodo-Portable-${version}.${ext}"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+node_modules/
+# WorkBuddy 内部数据与画布文件
+.workbuddy/
+*.miora
+# 打包输出与历史构建产物
+out/
+out-*/
+dist/
+dist-*/
+release/
+release-*/
+# 端到端脚本运行时输出的过程截图
+screenshots/e2e/
+*.log

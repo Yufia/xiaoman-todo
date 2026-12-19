@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小满待办</title>
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/note.css">
+</head>
+<body class="page-note">
+  <div class="window-frame">
+    <div class="tape" aria-hidden="true"></div>
+    <div class="note-shell shell" id="note-shell">
+      <header class="note-head drag">
+        <div class="brand">
+          <div class="brand-mark" data-icon="sprout" data-size="20"></div>
+          <div class="brand-text">
+            <div class="brand-title">小满待办</div>
+            <div class="brand-sub">把今天，过得刚刚好</div>
+          </div>
+        </div>
+        <div class="head-actions">
+          <button type="button" id="btn-calendar" class="head-pill" title="打开日历">
+            <span data-icon="calendar" data-size="14"></span>日历
+          </button>
+          <button type="button" id="btn-pin" class="head-btn" title="置顶显示" aria-label="置顶显示">
+            <span data-icon="pin" data-size="15"></span>
+          </button>
+          <button type="button" id="btn-close" class="head-btn" title="收起到系统托盘" aria-label="收起到系统托盘">
+            <span data-icon="x" data-size="15"></span>
+          </button>
+        </div>
+      </header>
+
+      <section class="date-row" aria-live="polite">
+        <div class="date-main">
+          <span id="date-cn" class="date-cn"></span>
+          <span id="date-weekday" class="weekday-pill"></span>
+          <span class="today-chip">今天</span>
+        </div>
+        <div id="date-summary" class="date-summary"></div>
+      </section>
+
+      <section class="quick-add" aria-label="快速添加待办">
+        <div class="quick-top">
+          <input type="text" id="quick-input" maxlength="120" placeholder="写下一件小事…" autocomplete="off" spellcheck="false" aria-label="待办内容">
+          <button type="button" id="quick-add-btn" class="quick-add-btn" title="添加待办（回车）" aria-label="添加待办">
+            <span data-icon="plus" data-size="18"></span>
+          </button>
+        </div>
+        <div class="quick-options">
+          <div class="chip chip-select prio-2" id="quick-prio-wrap" title="基础重要程度（设有时限后会自动升级）">
+            <span class="chip-dot"></span>
+            <select id="quick-prio" aria-label="基础重要程度"></select>
+          </div>
+          <div class="chip chip-date" id="quick-date-wrap" title="安排到哪一天">
+            <span data-icon="calendar" data-size="13"></span>
+            <span id="quick-date-label">今天</span>
+            <input type="date" id="quick-date" aria-label="安排日期">
+          </div>
+          <button type="button" id="quick-more" class="chip chip-more" title="设置时间、提醒和备注">
+            <span data-icon="sliders" data-size="13"></span><span>更多选项</span>
+          </button>
+        </div>
+      </section>
+
+      <main class="list-scroll scroll-area" id="list-scroll">
+        <div class="section-head">
+          <div class="section-title">待办事项 <span class="count-pill" id="pending-count">0</span></div>
+          <div class="section-sort" title="优先级高、截止更近的排在前面"><span data-icon="sparkle" data-size="12"></span>智能排序</div>
+        </div>
+        <div id="pending-list"></div>
+        <div id="empty-state" class="empty-state" hidden>
+          <div class="empty-illus">
+            <span data-icon="sprout" data-size="30"></span>
+            <i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i>
+          </div>
+          <div class="empty-title" id="empty-title">还没有待办</div>
+          <div class="empty-sub" id="empty-sub">把心里惦记的小事写下来，满满帮你记着。</div>
+        </div>
+        <div id="done-section" class="done-section" hidden>
+          <div class="done-bar">
+            <button type="button" id="done-toggle" class="done-head" aria-expanded="false">
+              <span class="done-title">已完成 <span class="count-pill" id="done-count">0</span></span>
+              <span class="done-chevron" id="done-chevron" data-icon="chevronDown" data-size="14"></span>
+            </button>
+            <button type="button" id="done-clear" class="btn-text is-danger">清除</button>
+          </div>
+          <div id="done-list" class="done-list" hidden></div>
+        </div>
+      </main>
+
+      <footer class="note-foot">
+        <div class="progress-row">
+          <span class="progress-label" id="progress-label">今日进度 0 / 0</span>
+          <span class="progress-quote" id="progress-quote">慢慢来，比较快</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="foot-meta">
+          <button type="button" class="pet-link" id="pet-toggle" title="点击显示或隐藏桌宠"></button>
+          <span class="privacy-note">数据只保存在这台电脑上</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div id="toast-host" class="toast-host"></div>
+
+  <script src="common.js"></script>
+  <script src="task-modal.js"></script>
+  <script src="note.js"></script>
+</body>
+</html>

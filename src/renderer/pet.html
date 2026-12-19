@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>满满 · 桌宠</title>
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/pet.css">
+</head>
+<body class="page-pet">
+  <div id="stage" class="pet-stage">
+    <div id="bubble" class="bubble" role="status" aria-live="polite"></div>
+    <div id="fx" class="fx-layer" aria-hidden="true"></div>
+
+    <div id="toolbar" class="toolbar no-drag" aria-label="桌宠快捷操作">
+      <button type="button" class="tool-btn" data-act="note" title="打开便签" aria-label="打开便签"><span data-icon="note" data-size="16"></span></button>
+      <button type="button" class="tool-btn" data-act="calendar" title="打开日历" aria-label="打开日历"><span data-icon="calendar" data-size="16"></span></button>
+      <button type="button" class="tool-btn" id="btn-quiet" data-act="quiet" title="安静 30 分钟" aria-label="安静 30 分钟"><span data-icon="moon" data-size="15"></span></button>
+      <button type="button" class="tool-btn" data-act="hide" title="隐藏桌宠（可在托盘或便签里找回）" aria-label="隐藏桌宠"><span data-icon="eyeOff" data-size="16"></span></button>
+    </div>
+
+    <div id="pet-wrap" class="pet-wrap drag" title="按住我可以拖动位置">
+      <svg class="pet-svg" viewBox="0 0 200 196" role="img" aria-label="桌宠满满，一只头顶小芽的奶油色小猫">
+        <defs>
+          <linearGradient id="petBody" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFFBF2"/>
+            <stop offset="1" stop-color="#F6E8D1"/>
+          </linearGradient>
+          <linearGradient id="petHead" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFFDF7"/>
+            <stop offset="1" stop-color="#F9EEDB"/>
+          </linearGradient>
+        </defs>
+
+        <ellipse class="pet-shadow" cx="100" cy="188" rx="48" ry="7" fill="rgba(35,45,35,.17)"/>
+
+        <g class="tail">
+          <path d="M140 164 C 172 168 186 148 177 131 C 171 120 158 121 156 131" fill="none" stroke="#E6D5BA" stroke-width="17" stroke-linecap="round"/>
+          <path d="M140 164 C 172 168 186 148 177 131 C 171 120 158 121 156 131" fill="none" stroke="#FFF5E4" stroke-width="11.5" stroke-linecap="round"/>
+        </g>
+
+        <g class="ears">
+          <path d="M58 58 L47 15 Q46 9 52 11 L92 30 Z" fill="#FBF0DE" stroke="#E3D0B3" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M142 58 L153 15 Q154 9 148 11 L108 30 Z" fill="#FBF0DE" stroke="#E3D0B3" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M60 46 L54 23 L80 34 Z" fill="#F6C1B3"/>
+          <path d="M140 46 L146 23 L120 34 Z" fill="#F6C1B3"/>
+        </g>
+
+        <g class="feet">
+          <ellipse cx="77" cy="177" rx="16" ry="10" fill="#FFF7E8" stroke="#E3D0B3" stroke-width="2.4"/>
+          <ellipse cx="123" cy="177" rx="16" ry="10" fill="#FFF7E8" stroke="#E3D0B3" stroke-width="2.4"/>
+        </g>
+
+        <ellipse cx="100" cy="148" rx="43" ry="35" fill="url(#petBody)" stroke="#E3D0B3" stroke-width="2.5"/>
+        <ellipse cx="100" cy="156" rx="25" ry="21" fill="#FFFDF8" opacity=".72"/>
+
+        <g class="arms">
+          <ellipse class="arm arm-l" cx="59" cy="149" rx="10" ry="14" fill="#FFF7E8" stroke="#E3D0B3" stroke-width="2.4"/>
+          <ellipse class="arm arm-r" cx="141" cy="149" rx="10" ry="14" fill="#FFF7E8" stroke="#E3D0B3" stroke-width="2.4"/>
+        </g>
+
+        <g class="collar">
+          <path d="M68 117 Q100 137 132 117 L127 129 Q100 147 73 129 Z" fill="#6F9C87" stroke="#588674" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="100" cy="137" r="5.2" fill="#F4CB72" stroke="#BE9340" stroke-width="1.8"/>
+          <circle cx="98.4" cy="135.4" r="1.4" fill="#FFF3D2" opacity=".85"/>
+        </g>
+
+        <g class="sprout">
+          <path d="M100 33 C100 24 101 18 102 11" fill="none" stroke="#4F8065" stroke-width="4" stroke-linecap="round"/>
+          <path d="M101 18 C91 6 78 8 71 16 C81 24 94 24 101 18 Z" fill="#95CBA5" stroke="#4F8065" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M102 14 C112 2 125 4 132 12 C122 20 109 20 102 14 Z" fill="#B9E1C3" stroke="#4F8065" stroke-width="2" stroke-linejoin="round"/>
+        </g>
+
+        <ellipse cx="100" cy="80" rx="57" ry="49" fill="url(#petHead)" stroke="#E3D0B3" stroke-width="2.5"/>
+
+        <ellipse cx="60" cy="93" rx="10.5" ry="6" fill="#F5AA9B" opacity=".58"/>
+        <ellipse cx="140" cy="93" rx="10.5" ry="6" fill="#F5AA9B" opacity=".58"/>
+
+        <g class="whiskers" stroke="#CBB99F" stroke-width="1.6" stroke-linecap="round" opacity=".85" fill="none">
+          <path d="M30 82 L44 85"/><path d="M28 93 L43 93"/>
+          <path d="M170 82 L156 85"/><path d="M172 93 L157 93"/>
+        </g>
+
+        <g class="eyes-open">
+          <ellipse cx="80" cy="80" rx="6.2" ry="8.4" fill="#2F3A33"/>
+          <ellipse cx="120" cy="80" rx="6.2" ry="8.4" fill="#2F3A33"/>
+          <circle cx="77.6" cy="76.6" r="2.3" fill="#FFFFFF" opacity=".95"/>
+          <circle cx="117.6" cy="76.6" r="2.3" fill="#FFFFFF" opacity=".95"/>
+          <circle cx="82" cy="84" r="1.2" fill="#FFFFFF" opacity=".65"/>
+          <circle cx="122" cy="84" r="1.2" fill="#FFFFFF" opacity=".65"/>
+        </g>
+        <g class="eyes-closed" fill="none" stroke="#2F3A33" stroke-width="3.2" stroke-linecap="round">
+          <path d="M72 80 Q80 87 88 80"/>
+          <path d="M112 80 Q120 87 128 80"/>
+        </g>
+
+        <g fill="none" stroke="#6B5545" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M100 87 L100 91"/>
+          <path d="M100 91 Q95.5 98 90 93.5"/>
+          <path d="M100 91 Q104.5 98 110 93.5"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="zzz" aria-hidden="true"><span>z</span><span>z</span><span>z</span></div>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="pet.js"></script>
+</body>
+</html>

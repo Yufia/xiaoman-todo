@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小满日历</title>
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/calendar.css">
+</head>
+<body class="page-calendar">
+  <div class="window-frame">
+    <div class="cal-shell shell">
+      <header class="cal-head drag">
+        <div class="brand">
+          <div class="brand-mark" data-icon="calendar" data-size="18"></div>
+          <div class="brand-text">
+            <div class="brand-title">小满日历</div>
+            <div class="brand-sub">把一周一月，安排得刚刚好</div>
+          </div>
+        </div>
+        <div class="head-actions">
+          <button type="button" id="btn-note" class="head-pill" title="打开便签">
+            <span data-icon="note" data-size="14"></span>打开便签
+          </button>
+          <button type="button" id="btn-pin" class="head-btn" title="置顶显示" aria-label="置顶显示">
+            <span data-icon="pin" data-size="15"></span>
+          </button>
+          <button type="button" id="btn-close" class="head-btn" title="收起到系统托盘" aria-label="收起到系统托盘">
+            <span data-icon="x" data-size="15"></span>
+          </button>
+        </div>
+      </header>
+
+      <div class="cal-body">
+        <main class="cal-main">
+          <div class="month-bar">
+            <div class="month-nav">
+              <button type="button" id="prev-month" class="month-arrow" title="上个月" aria-label="上个月">
+                <span data-icon="chevronLeft" data-size="17"></span>
+              </button>
+              <h1 id="month-title" class="month-title" aria-live="polite"></h1>
+              <button type="button" id="next-month" class="month-arrow" title="下个月" aria-label="下个月">
+                <span data-icon="chevronRight" data-size="17"></span>
+              </button>
+            </div>
+            <div class="month-side">
+              <span id="month-count" class="month-count"></span>
+              <button type="button" id="go-today" class="today-btn">回到今天</button>
+            </div>
+          </div>
+
+          <div class="weekdays" aria-hidden="true">
+            <span>周一</span><span>周二</span><span>周三</span><span>周四</span><span>周五</span><span class="is-weekend">周六</span><span class="is-weekend">周日</span>
+          </div>
+          <div id="cal-grid" class="cal-grid" role="grid" aria-label="月历"></div>
+
+          <div class="cal-legend" aria-hidden="true">
+            <span class="legend-label">优先级</span>
+            <span class="legend-item prio-3"><i></i>重要且紧急</span>
+            <span class="legend-item prio-2"><i></i>重要不紧急</span>
+            <span class="legend-item prio-1"><i></i>不重要但紧急</span>
+            <span class="legend-item prio-0"><i></i>不重要不紧急</span>
+            <span class="legend-roll"><span data-icon="repeat" data-size="11"></span>未完成自动顺延</span>
+          </div>
+        </main>
+
+        <aside class="cal-side" aria-label="当天详情">
+          <div class="side-head">
+            <div class="side-date">
+              <span id="side-day" class="side-day"></span>
+              <div class="side-date-info">
+                <div id="side-month" class="side-month"></div>
+                <div id="side-sub" class="side-sub"></div>
+              </div>
+            </div>
+            <span id="side-rel" class="side-rel"></span>
+          </div>
+
+          <div class="side-stats" id="side-stats"></div>
+
+          <button type="button" id="add-task" class="add-btn">
+            <span data-icon="plus" data-size="16"></span><span id="add-task-label">添加待办</span>
+          </button>
+
+          <div id="side-list" class="side-list scroll-area"></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-host" class="toast-host"></div>
+
+  <script src="common.js"></script>
+  <script src="task-modal.js"></script>
+  <script src="calendar.js"></script>
+</body>
+</html>

@@ -1,0 +1,482 @@
+'use strict';
+
+/**
+ * 小满待办 · 共享时间与优先级逻辑
+ * 该文件同时被 Electron 主进程（require）与预加载脚本（require）使用，
+ * 保证主进程的提醒调度与界面展示使用完全一致的规则。
+ */
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+const PRIORITIES = {
+  3: { level: 3, key: 'do', label: '重要且紧急', short: '立刻去做', tip: '马上处理，优先完成' },
+  2: { level: 2, key: 'plan', label: '重要不紧急', short: '排进日程', tip: '重要但不催命，提前安排' },
+  1: { level: 1, key: 'quick', label: '不重要但紧急', short: '尽快处理', tip: '能几分钟搞定就别拖着' },
+  0: { level: 0, key: 'later', label: '不重要不紧急', short: '有空再说', tip: '不着急，想起来再做' }
+};
+
+const PRIORITY_ORDER = [3, 2, 1, 0];
+
+const TIMED_OFFSETS = {
+  at: 0,
+  '5m': 5,
+  '15m': 15,
+  '30m': 30,
+  '1h': 60,
+  '1d': 1440
+};
+
+const TIMED_REMIND_OPTIONS = [
+  { value: 'none', label: '不提醒' },
+  { value: 'at', label: '准时提醒' },
+  { value: '5m', label: '提前 5 分钟' },
+  { value: '15m', label: '提前 15 分钟' },
+  { value: '30m', label: '提前 30 分钟' },
+  { value: '1h', label: '提前 1 小时' },
+  { value: '1d', label: '提前 1 天' }
+];
+
+const DATE_REMIND_OPTIONS = [
+  { value: 'none', label: '不提醒' },
+  { value: 'morning', label: '当天 09:00' },
+  { value: 'prev20', label: '前一天 20:00' }
+];
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function toDateKey(d) {
+  const dt = d instanceof Date ? d : new Date(d);
+  return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+}
+
+function fromDateKey(key) {
+  const [y, m, d] = String(key).split('-').map(Number);
+  return new Date(y, m - 1, d, 0, 0, 0, 0);
+}
+
+function isValidDateKey(key) {
+  if (typeof key !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
+  const [y, m, d] = key.split('-').map(Number);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+function isValidTime(time) {
+  return typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+}
+
+function normalizeTime(time) {
+  if (isValidTime(time)) return time;
+  if (typeof time === 'string' && /^\d{1,2}:\d{2}$/.test(time)) {
+    const [h, m] = time.split(':').map(Number);
+    if (h >= 0 && h <= 23 && m >= 0 && m <= 59) return `${pad2(h)}:${pad2(m)}`;
+  }
+  return null;
+}
+
+function addDays(key, amount) {
+  const dt = fromDateKey(key);
+  dt.setDate(dt.getDate() + amount);
+  return toDateKey(dt);
+}
+
+function diffDays(aKey, bKey) {
+  return Math.round((fromDateKey(aKey).getTime() - fromDateKey(bKey).getTime()) / DAY);
+}
+
+function parseDateTime(dateKey, time) {
+  const [y, m, d] = String(dateKey).split('-').map(Number);
+  const [hh, mm] = String(time || '23:59').split(':').map(Number);
+  return new Date(y, m - 1, d, hh || 0, mm || 0, 0, 0);
+}
+
+function weekdayIndex(dateKey) {
+  // 周一 = 0 ... 周日 = 6
+  return (fromDateKey(dateKey).getDay() + 6) % 7;
+}
+
+function weekdayLabel(dateKey) {
+  return ['周一', '周二', '周三', '周四', '周五', '周六', '周日'][weekdayIndex(dateKey)];
+}
+
+function monthMatrix(year, monthIndex) {
+  // monthIndex: 0-11，返回 42 个日期键（周一起始）
+  const firstKey = toDateKey(new Date(year, monthIndex, 1));
+  const offset = weekdayIndex(firstKey);
+  const start = addDays(firstKey, -offset);
+  const cells = [];
+  for (let i = 0; i < 42; i += 1) cells.push(addDays(start, i));
+  return cells;
+}
+
+function computeDueAt(date, time) {
+  if (!isValidDateKey(date)) return null;
+  return parseDateTime(date, isValidTime(time) ? time : '23:59');
+}
+
+/**
+ * 计算「当前生效」的重要程度。
+ *
+ * 规则（公开透明，便于在界面中解释）：
+ * 1. 未设置日期：完全按用户选择的基础优先级展示。
+ * 2. 设置了具体时间：
+ *    - 已过截止时间：强制升为「重要且紧急」；
+ *    - 距截止 ≤ 24 小时：强制升为「重要且紧急」；
+ *    - 距截止 ≤ 72 小时：标记为紧急（重要事项 → 重要且紧急；不重要事项 → 不重要但紧急）；
+ *    - 其余：按基础优先级。
+ * 3. 只设置日期（全天，当日 23:59 截止）：
+ *    - 已逾期：强制升为「重要且紧急」；
+ *    - 距截止 ≤ 72 小时：标记为紧急（重要事项 → 重要且紧急；不重要事项 → 不重要但紧急）；
+ *    - 其余：按基础优先级。
+ */
+function getPriority(task, nowMs) {
+  const now = nowMs == null ? Date.now() : Number(nowMs);
+  const rawBase = Number(task && task.basePriority);
+  const base = [0, 1, 2, 3].includes(rawBase) ? rawBase : 2;
+
+  let important = base === 3 || base === 2;
+  let urgent = base === 3 || base === 1;
+  let rule = 'none';
+  let overdue = false;
+  let dueAt = null;
+  let diffMs = null;
+  let reason = '未设时限，按基础优先级显示';
+
+  const hasDate = task && isValidDateKey(task.date);
+  const hasTime = hasDate && isValidTime(task.time);
+
+  if (hasDate) {
+    const due = computeDueAt(task.date, task.time);
+    dueAt = due.getTime();
+    diffMs = dueAt - now;
+    overdue = diffMs < 0;
+
+    if (overdue) {
+      important = true;
+      urgent = true;
+      rule = 'overdue';
+    } else if (hasTime) {
+      const hours = diffMs / HOUR;
+      if (hours <= 24) {
+        important = true;
+        urgent = true;
+        rule = 'imminent';
+      } else if (hours <= 72) {
+        urgent = true;
+        rule = 'soon';
+      } else {
+        rule = 'far';
+      }
+    } else {
+      const hours = diffMs / HOUR;
+      if (hours <= 72) {
+        urgent = true;
+        rule = 'soon';
+      } else {
+        rule = 'far';
+      }
+    }
+  }
+
+  const level = important ? (urgent ? 3 : 2) : (urgent ? 1 : 0);
+  const escalated = level !== base;
+
+  if (hasDate) {
+    if (rule === 'overdue') {
+      reason = escalated
+        ? '已过截止时间，自动升为最高优先级'
+        : '已过截止时间，请尽快完成';
+    } else if (rule === 'imminent') {
+      reason = escalated
+        ? '距截止不足 24 小时，自动升为最高优先级'
+        : '距截止不足 24 小时，保持最高优先级';
+    } else if (rule === 'soon') {
+      reason = escalated ? '距截止不足 3 天，自动标记为紧急' : '已进入 3 天窗口，保持紧急';
+    } else {
+      reason = '距截止超过 3 天，按基础优先级显示';
+    }
+  }
+
+  return {
+    base,
+    level,
+    key: PRIORITIES[level].key,
+    label: PRIORITIES[level].label,
+    short: PRIORITIES[level].short,
+    important,
+    urgent,
+    rule,
+    reason,
+    escalated,
+    overdue,
+    dueAt,
+    diffMs,
+    hoursLeft: diffMs == null ? null : diffMs / HOUR
+  };
+}
+
+function normalizeRemindMode(mode, hasTime) {
+  if (!mode || mode === 'none') return 'none';
+  if (hasTime) {
+    if (Object.prototype.hasOwnProperty.call(TIMED_OFFSETS, mode)) return mode;
+    if (mode === 'morning' || mode === 'prev20') return 'at';
+    return '15m';
+  }
+  if (mode === 'morning' || mode === 'prev20') return mode;
+  if (mode === '1d') return 'prev20';
+  if (mode === 'at' || mode === '5m' || mode === '15m' || mode === '30m' || mode === '1h') return 'morning';
+  return 'none';
+}
+
+function reminderOptions(hasDate, hasTime) {
+  if (!hasDate) return [{ value: 'none', label: '不提醒（先设置日期）' }];
+  return hasTime ? TIMED_REMIND_OPTIONS.slice() : DATE_REMIND_OPTIONS.slice();
+}
+
+function reminderLabel(mode, hasTime) {
+  const options = hasTime ? TIMED_REMIND_OPTIONS : DATE_REMIND_OPTIONS;
+  const found = options.find((o) => o.value === normalizeRemindMode(mode, hasTime));
+  return found ? found.label : '不提醒';
+}
+
+/**
+ * 计算提醒时刻；即使已经过去也会返回，便于界面提示「提醒时间已过」。
+ */
+function computeRemindPreview(task, nowMs) {
+  const now = nowMs == null ? Date.now() : Number(nowMs);
+  const hasDate = isValidDateKey(task && task.date);
+  const hasTime = hasDate && isValidTime(task.time);
+  const mode = normalizeRemindMode(task && task.remindMode, hasTime);
+  if (!hasDate || mode === 'none') {
+    return { at: null, computed: null, past: false, mode: 'none' };
+  }
+  let when;
+  if (hasTime) {
+    const due = parseDateTime(task.date, task.time);
+    if (mode === 'morning' || mode === 'prev20') {
+      when = new Date(due.getTime() - 15 * MINUTE);
+    } else {
+      when = new Date(due.getTime() - TIMED_OFFSETS[mode] * MINUTE);
+    }
+  } else if (mode === 'prev20') {
+    when = parseDateTime(addDays(task.date, -1), '20:00');
+  } else {
+    when = parseDateTime(task.date, '09:00');
+  }
+  return {
+    at: when.getTime(),
+    computed: when,
+    past: when.getTime() <= now,
+    mode
+  };
+}
+
+function computeRemindAt(task, nowMs) {
+  const preview = computeRemindPreview(task, nowMs);
+  if (preview.at == null || preview.past) return null;
+  return new Date(preview.at).toISOString();
+}
+
+/**
+ * 任务在日历上的归属：
+ * - 未完成且日期早于今天 → 自动顺延到今天（displayDate = today）
+ * - 已完成 → 留在原定日期
+ */
+function placement(task, todayKey) {
+  if (!task || !isValidDateKey(task.date)) {
+    return { onCalendar: false, displayDate: null, carried: false, days: 0, rolledFrom: null, lateCompleted: false };
+  }
+  if (task.completed) {
+    const doneKey = task.completedAt ? toDateKey(new Date(task.completedAt)) : null;
+    return {
+      onCalendar: true,
+      displayDate: task.date,
+      carried: false,
+      days: 0,
+      rolledFrom: null,
+      lateCompleted: Boolean(doneKey && doneKey > task.date)
+    };
+  }
+  if (task.date < todayKey) {
+    const days = Math.max(1, diffDays(todayKey, task.date));
+    return {
+      onCalendar: true,
+      displayDate: todayKey,
+      carried: true,
+      days,
+      rolledFrom: task.date,
+      lateCompleted: false
+    };
+  }
+  return { onCalendar: true, displayDate: task.date, carried: false, days: 0, rolledFrom: null, lateCompleted: false };
+}
+
+/**
+ * 某个日期在日历上应展示的三组任务：
+ * - active：当天应处理的待办（今天这一格会包含从过去顺延来的任务）
+ * - rolled：原定于这一天、但一直未完成而已顺延至今天的任务（仅过去日期会出现）
+ * - completed：这一天已完成的任务
+ */
+function calendarForDate(dateKey, tasks, todayKey) {
+  const active = [];
+  const rolled = [];
+  const completed = [];
+  for (const task of tasks) {
+    if (!task.date) continue;
+    if (task.date === dateKey) {
+      if (task.completed) completed.push(task);
+      else if (task.date < todayKey) rolled.push(task);
+      else active.push(task);
+    } else if (dateKey === todayKey && task.date < todayKey && !task.completed) {
+      active.push(task);
+    }
+  }
+  return { active, rolled, completed };
+}
+
+function compareActive(a, b, nowMs) {
+  const pa = getPriority(a, nowMs);
+  const pb = getPriority(b, nowMs);
+  if (pb.level !== pa.level) return pb.level - pa.level;
+  const ta = pa.dueAt == null ? Infinity : pa.dueAt;
+  const tb = pb.dueAt == null ? Infinity : pb.dueAt;
+  if (ta !== tb) return ta - tb;
+  return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+}
+
+function sortActive(tasks, nowMs) {
+  return tasks.slice().sort((a, b) => compareActive(a, b, nowMs));
+}
+
+function sortCompleted(tasks) {
+  return tasks.slice().sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')));
+}
+
+function enrich(task, nowMs) {
+  const now = nowMs == null ? Date.now() : Number(nowMs);
+  const today = toDateKey(new Date(now));
+  return {
+    ...task,
+    priority: getPriority(task, now),
+    placement: placement(task, today)
+  };
+}
+
+function dailyProgress(tasks, todayKey, nowMs) {
+  const now = nowMs == null ? Date.now() : Number(nowMs);
+  const today = todayKey || toDateKey(new Date(now));
+  const pool = [];
+  for (const task of tasks) {
+    if (!task.date) continue;
+    if (!task.completed) {
+      if (task.date <= today) pool.push(task);
+    } else if (task.date === today) {
+      pool.push(task);
+    } else if (task.completedAt && toDateKey(new Date(task.completedAt)) === today) {
+      pool.push(task);
+    }
+  }
+  const done = pool.filter((t) => t.completed).length;
+  const total = pool.length;
+  return { total, done, percent: total ? Math.round((done / total) * 100) : 0 };
+}
+
+function isQuietActive(settings, nowMs) {
+  const now = nowMs == null ? Date.now() : Number(nowMs);
+  return Boolean(settings && settings.quietUntil && new Date(settings.quietUntil).getTime() > now);
+}
+
+function formatTime24(dateInput) {
+  const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+function dateLabel(dateKey, todayKey) {
+  if (!isValidDateKey(dateKey)) return '未设日期';
+  const today = todayKey || toDateKey(new Date());
+  const diff = diffDays(dateKey, today);
+  if (diff === 0) return '今天';
+  if (diff === 1) return '明天';
+  if (diff === 2) return '后天';
+  if (diff === -1) return '昨天';
+  const d = fromDateKey(dateKey);
+  const t = fromDateKey(today);
+  if (d.getFullYear() === t.getFullYear()) return `${d.getMonth() + 1}月${d.getDate()}日`;
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+}
+
+function formatRelativeDateTime(dateInput, nowMs) {
+  const now = nowMs == null ? Date.now() : Number(nowMs);
+  const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  const today = toDateKey(new Date(now));
+  return `${dateLabel(toDateKey(d), today)} ${formatTime24(d)}`;
+}
+
+function formatRemaining(diffMs) {
+  const abs = Math.abs(Number(diffMs) || 0);
+  if (abs < MINUTE) return '不到 1 分钟';
+  if (abs < HOUR) return `${Math.floor(abs / MINUTE)} 分钟`;
+  if (abs < DAY) {
+    const h = Math.floor(abs / HOUR);
+    const m = Math.floor((abs % HOUR) / MINUTE);
+    return m > 0 && h < 6 ? `${h} 小时 ${m} 分钟` : `${h} 小时`;
+  }
+  return `${Math.floor(abs / DAY)} 天`;
+}
+
+function describeDeadline(task, nowMs) {
+  const now = nowMs == null ? Date.now() : Number(nowMs);
+  const today = toDateKey(new Date(now));
+  if (!isValidDateKey(task.date)) return '未设时限';
+  if (isValidTime(task.time)) {
+    return `${dateLabel(task.date, today)} ${task.time} 截止`;
+  }
+  return `${dateLabel(task.date, today)}全天`;
+}
+
+module.exports = {
+  MINUTE,
+  HOUR,
+  DAY,
+  PRIORITIES,
+  PRIORITY_ORDER,
+  TIMED_OFFSETS,
+  TIMED_REMIND_OPTIONS,
+  DATE_REMIND_OPTIONS,
+  pad2,
+  toDateKey,
+  fromDateKey,
+  isValidDateKey,
+  isValidTime,
+  normalizeTime,
+  addDays,
+  diffDays,
+  parseDateTime,
+  weekdayIndex,
+  weekdayLabel,
+  monthMatrix,
+  computeDueAt,
+  getPriority,
+  normalizeRemindMode,
+  reminderOptions,
+  reminderLabel,
+  computeRemindPreview,
+  computeRemindAt,
+  placement,
+  calendarForDate,
+  sortActive,
+  sortCompleted,
+  enrich,
+  dailyProgress,
+  isQuietActive,
+  formatTime24,
+  dateLabel,
+  formatRelativeDateTime,
+  formatRemaining,
+  describeDeadline
+};
