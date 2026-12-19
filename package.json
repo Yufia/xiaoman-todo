@@ -1,6 +1,6 @@
 {
   "name": "xiaoman-todo",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "小满待办 —— 便签、日历与桌宠三合一的 Windows 桌面待办小工具",
   "main": "main.js",
   "author": "Xiaoman Desk",
@@ -24,7 +24,7 @@
     "productName": "小满待办",
     "copyright": "Copyright © 2026 Xiaoman Desk",
     "directories": {
-      "output": "dist",
+      "output": "out",
       "buildResources": "assets"
     },
     "files": [
@@ -40,9 +40,16 @@
       "!scripts/**",
       "!screenshots/**",
       "!dist/**",
-      "!release/**"
+      "!release/**",
+      "!out/**"
     ],
     "asar": true,
+    "compression": "maximum",
+    "electronLanguages": [
+      "zh-CN",
+      "en-US"
+    ],
+    "afterPack": "scripts/afterPack.js",
     "win": {
       "icon": "assets/icon.ico",
       "target": [

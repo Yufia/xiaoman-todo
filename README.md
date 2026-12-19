@@ -5,7 +5,7 @@
 一个常驻 Windows 桌面的待办小工具，由三种形态组成：**便签**、**日历**、**桌宠「满满」**。
 它们共享同一份待办数据，任意一处修改，其余两处实时同步。
 
-> **当前版本：第一版 · v1.0.0**（2026-12-19）—— 首个正式版本，便签、日历、桌宠与到点提醒全部就绪。
+> **当前版本：第二版 · v2.0.0**（2026-12-19）—— 体积优化版：功能与第一版完全一致，安装包与便携版缩小约 15%。
 > 更新记录见 [CHANGELOG.md](CHANGELOG.md)，安装包与便携版见本仓库的 Releases。
 
 ![便签](screenshots/final/01-note.png)
@@ -103,7 +103,7 @@ npm start            # 以开发模式启动桌面应用
 npm test             # 共享逻辑单元测试（优先级升级、提醒计算、顺延、排序、日历等）
 npm run test:e2e     # 端到端走查（真实启动 Electron，覆盖桌宠提醒队列、稍后 10 分钟、安静模式、持久化与重启）
 npm run icons        # 重新生成应用图标与托盘图标（需要 Python + Pillow）
-npm run dist         # 打包 Windows 安装包（NSIS）与便携版，输出到 dist/
+npm run dist         # 打包 Windows 安装包（NSIS）与便携版，输出到 out/
 npm run pack         # 只生成免安装目录，便于快速验证
 ```
 
@@ -121,16 +121,30 @@ src/renderer/           便签（note.*）、日历（calendar.*）、桌宠（p
 assets/                 应用图标与托盘图标
 tests/logic.test.js     npm test 的单元测试
 scripts/e2e.js          npm run test:e2e 的端到端脚本
+scripts/afterPack.js    打包后的裁剪钩子（移除用不到的 dxcompiler.dll / dxil.dll）
 scripts/make_icons.py   图标生成脚本
 screenshots/final/      README 中使用的界面截图
 screenshots/e2e/        npm run test:e2e 运行时自动输出的过程截图
 ```
 
-打包产物（`dist/`，由 `npm run dist` 生成）：
+打包产物（`out/`，由 `npm run dist` 生成）：
 
-- `XiaomanTodo-Setup-1.0.0.exe` —— NSIS 安装包（约 97.5 MB；可选安装目录、创建桌面与开始菜单快捷方式）
-- `XiaomanTodo-Portable-1.0.0.exe` —— 便携版（约 89.9 MB），单个可执行文件，双击即用
-- `win-unpacked/` —— 免安装目录，可直接运行其中的 `小满待办.exe`
+| 文件 | 大小 | 说明 |
+| --- | --- | --- |
+| `XiaomanTodo-Setup-2.0.0.exe` | 约 83 MB | NSIS 安装包（可选安装目录、创建桌面与开始菜单快捷方式） |
+| `XiaomanTodo-Portable-2.0.0.exe` | 约 76.5 MB | 便携版，单个可执行文件，双击即用 |
+| `win-unpacked/` | 约 256 MB | 免安装目录，可直接运行其中的 `小满待办.exe` |
+
+### 体积优化说明
+
+第二版相对第一版做了三项无损优化。Electron 应用自带整份 Chromium + Node 运行时（其中 `小满待办.exe` 本体约 201MB，是运行时主体；项目自身代码约 0.4MB），所以成品不可能像原生小工具那样只有几 MB：
+
+- `compression: "maximum"`：安装包与便携版均使用最高级别 LZMA 压缩（打包耗时约 3～4 分钟）。
+- `electronLanguages: ["zh-CN", "en-US"]`：只保留简体中文与英文语言包，去掉其余 53 个语言包（未压缩减少约 41MB）。
+- `scripts/afterPack.js`：打包后移除 `dxcompiler.dll`、`dxil.dll`（26.5MB，仅供 WebGPU / D3D12 着色器编译）。本应用只用 DOM / SVG / CSS 动画与 WebAudio，移除后实测 GPU 合成、WebGL 状态不变，界面截图逐像素一致、无报错。
+- ANGLE、SwiftShader、ffmpeg、ICU、Chromium 许可声明等均保留，保证渲染兼容与许可合规。
+
+结果：安装包 97.5MB → 83.0MB，便携版 89.9MB → 76.5MB（约 −15%）。如果还需要更小（例如 10MB 以内），就得改用 Tauri + 系统 WebView2 重写界面外壳，而不是继续裁剪 Electron。
 
 ### 实现要点
 
@@ -142,9 +156,9 @@ screenshots/e2e/        npm run test:e2e 运行时自动输出的过程截图
 
 ## 版本号约定
 
-- 当前为 **第一版 · v1.0.0**；`package.json` 的 `version`、Git tag、GitHub Release 三者保持一致。
-- 以后每次发布更新，版号依次为「第二版」「第三版」……，对应 `v2.0.0`、`v3.0.0`……，并在 `CHANGELOG.md` 记录变更。
-- 安装包与便携版作为对应 Release 的附件上传（文件名带版本号，如 `XiaomanTodo-Setup-2.0.0.exe`），不提交进源码仓库。
+- 当前为 **第二版 · v2.0.0**；`package.json` 的 `version`、Git tag、GitHub Release 三者保持一致。
+- 以后每次发布更新，版号依次为「第三版」「第四版」……，对应 `v3.0.0`、`v4.0.0`……，并在 `CHANGELOG.md` 记录变更。
+- 安装包与便携版作为对应 Release 的附件上传，不提交进源码仓库；`CHANGELOG.md` 记录每个版本的变更。
 
 ## 已知限制
 
