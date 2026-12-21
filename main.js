@@ -24,6 +24,12 @@ const RENDERER_DIR = path.join(ROOT, 'src', 'renderer');
 const PRELOAD = path.join(ROOT, 'preload.js');
 const ICON_PNG = path.join(ROOT, 'assets', 'icon.png');
 const TRAY_PNG = path.join(ROOT, 'assets', 'tray.png');
+const TRAY_SKIN_FILES = {
+  default: 'tray.png',
+  spring: 'tray-spring.png',
+  winter: 'tray-winter.png',
+  goat: 'tray-goat.png'
+};
 
 const NOTE_DEFAULT = { width: 412, height: 664 };
 const CAL_DEFAULT = { width: 948, height: 708 };
@@ -68,7 +74,8 @@ const DEFAULT_SETTINGS = {
   petPosition: null,
   noteBounds: null,
   calendarBounds: null,
-  petGreeted: false
+  petGreeted: false,
+  activeSkin: 'default'
 };
 
 let store = null;
@@ -247,6 +254,7 @@ function loadStore() {
         }
       }
       if (settings.quietUntil && Number.isNaN(Date.parse(settings.quietUntil))) settings.quietUntil = null;
+      settings.activeSkin = logic.normalizeSkin(settings.activeSkin);
       store = {
         version: 1,
         tasks,
@@ -625,6 +633,15 @@ function rebuildTrayMenu() {
       click: (item) => setPetVisible(item.checked)
     },
     {
+      label: '皮肤',
+      submenu: logic.SKINS.map((skin) => ({
+        label: skin.id === 'goat' ? '羊年（2027）' : skin.name,
+        type: 'radio',
+        checked: logic.normalizeSkin(store.settings.activeSkin) === skin.id,
+        click: () => setSkin(skin.id)
+      }))
+    },
+    {
       label: quietActive ? '恢复提醒（安静中）' : '安静 30 分钟',
       click: () => setQuiet(quietActive ? 0 : QUIET_MINUTES)
     },
@@ -647,10 +664,18 @@ function rebuildTrayMenu() {
   tray.setToolTip(quietActive ? '小满待办 · 安静模式中' : '小满待办 · 让每一天刚刚好');
 }
 
+function loadTrayImage() {
+  const skin = logic.normalizeSkin(store && store.settings && store.settings.activeSkin);
+  const skinPath = path.join(ROOT, 'assets', TRAY_SKIN_FILES[skin] || TRAY_SKIN_FILES.default);
+  const usePath = fs.existsSync(skinPath) ? skinPath : TRAY_PNG;
+  let image = nativeImage.createFromPath(usePath);
+  if (!image.isEmpty()) image = image.resize({ width: 32, height: 32, quality: 'best' });
+  return image;
+}
+
 function createTray() {
   try {
-    let image = nativeImage.createFromPath(TRAY_PNG);
-    if (!image.isEmpty()) image = image.resize({ width: 32, height: 32, quality: 'best' });
+    const image = loadTrayImage();
     tray = new Tray(image);
   } catch (err) {
     console.warn('[tray] 创建托盘失败：', err.message);
@@ -935,6 +960,24 @@ function setQuiet(minutes) {
   return { ok: true, quietActive: logic.isQuietActive(store.settings), state: publicState() };
 }
 
+function setSkin(id) {
+  const next = logic.normalizeSkin(id);
+  const changed = store.settings.activeSkin !== next;
+  store.settings.activeSkin = next;
+  if (changed && tray && !tray.isDestroyed()) {
+    try {
+      const image = loadTrayImage();
+      if (!image.isEmpty()) tray.setImage(image);
+    } catch (err) {
+      console.warn('[tray] 切换皮肤图标失败：', err.message);
+    }
+  }
+  scheduleSave();
+  broadcast();
+  rebuildTrayMenu();
+  return { ok: true, skin: next, meta: logic.skinMeta(next), state: publicState() };
+}
+
 function setLaunchAtLogin(enabled) {
   const value = Boolean(enabled);
   store.settings.launchAtLogin = value;
@@ -1006,6 +1049,7 @@ function registerIpc() {
     broadcast();
     return { ok: true, state: publicState() };
   });
+  ipcMain.handle('settings:set-skin', (_e, value) => setSkin(value));
   ipcMain.handle('settings:set-launch', (_e, value) => setLaunchAtLogin(value));
 
   ipcMain.handle('pet:set-visible', (_e, value) => {

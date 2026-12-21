@@ -1,0 +1,885 @@
+/* 小满待办 · 皮肤（主题）与季节装饰
+ * body[data-skin] 决定主题：default（奶油纸）/ spring（春节）/ winter（冬天）/ goat（2027 羊年）
+ * 默认配色变量定义在 base.css，这里负责按皮肤覆盖变量、重绘主要渐变面、以及换肤选择器样式。
+ * 所有图形（灯笼、印章、雪花、羊角、围巾等）均为原创 CSS / SVG，不引入第三方素材。
+ */
+
+/* ======================================================================
+   一、换肤选择器组件（便签弹层 + 桌宠面板共用）
+   ====================================================================== */
+
+.skin-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-2);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.skin-opt:hover {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: var(--line);
+}
+
+.skin-opt.is-active {
+  background: var(--sage-soft);
+  border-color: var(--sage);
+  box-shadow: 0 0 0 2px rgba(68, 112, 95, 0.08);
+}
+
+.skin-opt:active {
+  transform: scale(0.98);
+}
+
+.skin-swatch {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.72), 0 0 0 1px rgba(60, 50, 30, 0.14);
+}
+
+.skin-swatch[data-sw="default"] {
+  background: linear-gradient(140deg, #fbf6ea 0 48%, #44705f 48% 100%);
+}
+
+.skin-swatch[data-sw="spring"] {
+  background: linear-gradient(140deg, #f4d18c 0 48%, #c0392b 48% 100%);
+}
+
+.skin-swatch[data-sw="winter"] {
+  background: linear-gradient(140deg, #f2f8fd 0 48%, #4b8bb3 48% 100%);
+}
+
+.skin-swatch[data-sw="goat"] {
+  background: linear-gradient(140deg, #f4d59a 0 48%, #b23a2c 48% 100%);
+}
+
+.skin-swatch[data-sw="goat"]::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(255, 240, 205, 0.9);
+}
+
+.skin-opt-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.skin-opt-text b {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.skin-opt-text small {
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* 便签右上角的皮肤弹层 */
+.skin-pop {
+  position: absolute;
+  top: 50px;
+  right: 14px;
+  z-index: 60;
+  width: 216px;
+  padding: 10px 8px 6px;
+  border-radius: 18px;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(180deg, var(--card) 0%, var(--card-2) 100%);
+  box-shadow: 0 18px 38px rgba(50, 40, 22, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  animation: skin-pop-in 0.16s ease;
+}
+
+@keyframes skin-pop-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.skin-pop-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 5px 6px;
+}
+
+.skin-pop-head b {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: var(--ink);
+}
+
+.skin-pop-head span {
+  font-size: 10px;
+  color: var(--ink-3);
+}
+
+.skin-pop .skin-opt {
+  width: 100%;
+  margin-bottom: 3px;
+}
+
+/* 桌宠窗口里的皮肤面板 */
+.skin-panel {
+  position: absolute;
+  top: 6px;
+  left: 14px;
+  right: 14px;
+  z-index: 6;
+  padding: 8px 10px 9px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--card) 0%, var(--card-2) 100%);
+  box-shadow: 0 12px 26px rgba(55, 42, 22, 0.18), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+}
+
+.skin-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px 6px 4px;
+}
+
+.skin-panel-head b {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--ink-2);
+}
+
+.skin-panel-close {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(63, 88, 76, 0.08);
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.skin-panel-close:hover {
+  background: rgba(63, 88, 76, 0.16);
+  color: var(--ink);
+}
+
+.skin-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.skin-strip .skin-opt {
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.68);
+  text-align: center;
+  align-items: center;
+}
+
+.skin-strip .skin-opt:hover {
+  background: #fff;
+  border-color: var(--line-strong);
+}
+
+.skin-strip .skin-opt.is-active {
+  background: var(--sage-soft);
+  border-color: var(--sage);
+}
+
+.skin-strip .skin-opt-text b {
+  font-size: 11px;
+}
+
+/* ======================================================================
+   二、主题变量：春节 / 羊年（喜庆红 + 金 + 暖橘）
+   ====================================================================== */
+
+body[data-skin="spring"],
+body[data-skin="goat"] {
+  --ink: #3a221d;
+  --ink-2: #6a443c;
+  --ink-3: #a28078;
+  --ink-4: #c7aea6;
+  --paper: #fdf4ea;
+  --paper-deep: #f8e3d2;
+  --card: #fffaf4;
+  --card-2: #fff6ed;
+  --line: rgba(140, 55, 38, 0.14);
+  --line-strong: rgba(140, 55, 38, 0.24);
+  --sage: #bf3b2f;
+  --sage-deep: #97291f;
+  --sage-soft: #f9e2dc;
+  --sage-mist: #fcf0ea;
+  --coral: #d24c38;
+  --coral-deep: #a63424;
+  --coral-soft: #fbe4dc;
+  --amber: #c8912f;
+  --amber-deep: #94661c;
+  --amber-soft: #fbf1da;
+  --stone: #8d7570;
+  --stone-soft: #f3ebe4;
+  --shadow-shell: 0 26px 52px rgba(86, 38, 22, 0.26), 0 4px 10px rgba(86, 38, 22, 0.1);
+}
+
+/* 冬天：冬雪冷白 + 冰蓝 */
+body[data-skin="winter"] {
+  --ink: #1f2e3a;
+  --ink-2: #46596a;
+  --ink-3: #7d93a4;
+  --ink-4: #afc1d0;
+  --paper: #f4f9fc;
+  --paper-deep: #e6f0f7;
+  --card: #ffffff;
+  --card-2: #fbfdff;
+  --line: rgba(45, 80, 110, 0.14);
+  --line-strong: rgba(45, 80, 110, 0.24);
+  --sage: #4284ad;
+  --sage-deep: #2e6689;
+  --sage-soft: #e0eef8;
+  --sage-mist: #eff6fb;
+  --coral: #d2604c;
+  --coral-deep: #a94433;
+  --coral-soft: #fbe6e0;
+  --amber: #c08a38;
+  --amber-deep: #8f6624;
+  --amber-soft: #f8f0e0;
+  --stone: #7e8d99;
+  --stone-soft: #edf2f6;
+  --shadow-shell: 0 26px 52px rgba(24, 50, 74, 0.24), 0 4px 10px rgba(24, 50, 74, 0.1);
+}
+
+/* ======================================================================
+   三、主要渐变面与控件按皮肤重绘
+   ====================================================================== */
+
+/* —— 春节 / 羊年 —— */
+body[data-skin="spring"] .note-shell,
+body[data-skin="goat"] .note-shell {
+  background:
+    radial-gradient(460px 220px at 10% -8%, rgba(255, 255, 255, 0.95), transparent 68%),
+    radial-gradient(380px 260px at 106% 106%, rgba(226, 166, 80, 0.42), transparent 70%),
+    linear-gradient(168deg, #fffaf4 0%, #fdf0e3 52%, #f9e0cf 100%);
+}
+
+body[data-skin="spring"] .note-shell::before,
+body[data-skin="goat"] .note-shell::before {
+  background-image: radial-gradient(rgba(170, 64, 42, 0.16) 1px, transparent 1.3px);
+}
+
+body[data-skin="spring"] .cal-shell,
+body[data-skin="goat"] .cal-shell {
+  background:
+    radial-gradient(620px 280px at 8% -10%, rgba(255, 255, 255, 0.94), transparent 70%),
+    linear-gradient(160deg, #fffaf4 0%, #fdf1e4 55%, #f8e3d1 100%);
+}
+
+body[data-skin="spring"] .cal-shell::before,
+body[data-skin="goat"] .cal-shell::before {
+  background-image: radial-gradient(rgba(170, 64, 42, 0.15) 1px, transparent 1.3px);
+}
+
+body[data-skin="spring"] .cal-side,
+body[data-skin="goat"] .cal-side {
+  border-left-color: rgba(140, 55, 38, 0.1);
+  background: linear-gradient(180deg, rgba(255, 250, 243, 0.88) 0%, rgba(253, 241, 229, 0.72) 100%);
+}
+
+body[data-skin="spring"] .tape,
+body[data-skin="goat"] .tape {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.24) 0 5px, transparent 5px 10px),
+    linear-gradient(180deg, #e0a94a 0%, #c98a2e 100%);
+}
+
+body[data-skin="spring"] .brand-mark,
+body[data-skin="goat"] .brand-mark {
+  background: linear-gradient(145deg, #d0563f 0%, #b13526 55%, #8f2418 100%);
+  box-shadow: 0 5px 12px rgba(150, 45, 30, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+body[data-skin="spring"] .quick-add,
+body[data-skin="goat"] .quick-add {
+  border-color: rgba(150, 60, 40, 0.12);
+  background: rgba(255, 252, 247, 0.88);
+}
+
+body[data-skin="spring"] .quick-add:focus-within,
+body[data-skin="goat"] .quick-add:focus-within {
+  background: #fffdf9;
+  border-color: rgba(191, 59, 47, 0.35);
+  box-shadow: 0 6px 18px rgba(160, 60, 35, 0.1), 0 0 0 3px rgba(191, 59, 47, 0.09);
+}
+
+body[data-skin="spring"] .quick-add-btn,
+body[data-skin="goat"] .quick-add-btn {
+  background: linear-gradient(160deg, #d0563f 0%, #a53022 100%);
+  box-shadow: 0 5px 12px rgba(165, 48, 34, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+body[data-skin="spring"] .quick-add-btn:hover,
+body[data-skin="goat"] .quick-add-btn:hover {
+  box-shadow: 0 8px 16px rgba(165, 48, 34, 0.32);
+}
+
+body[data-skin="spring"] .btn-primary,
+body[data-skin="goat"] .btn-primary {
+  background: linear-gradient(180deg, #cf513c 0%, #a33022 100%);
+  box-shadow: 0 4px 10px rgba(165, 48, 34, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+body[data-skin="spring"] .btn-primary:hover,
+body[data-skin="goat"] .btn-primary:hover {
+  box-shadow: 0 7px 15px rgba(165, 48, 34, 0.3);
+}
+
+body[data-skin="spring"] .add-btn,
+body[data-skin="goat"] .add-btn {
+  background: linear-gradient(160deg, #d0563f 0%, #a53022 100%);
+  box-shadow: 0 6px 14px rgba(165, 48, 34, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+body[data-skin="spring"] .add-btn:hover,
+body[data-skin="goat"] .add-btn:hover {
+  box-shadow: 0 8px 18px rgba(165, 48, 34, 0.28);
+}
+
+body[data-skin="spring"] .progress-fill,
+body[data-skin="goat"] .progress-fill {
+  background: linear-gradient(90deg, #e7b061 0%, #bf3b2f 100%);
+}
+
+body[data-skin="spring"] .note-foot,
+body[data-skin="goat"] .note-foot {
+  background: linear-gradient(180deg, rgba(250, 236, 222, 0) 0%, rgba(250, 232, 215, 0.94) 16%, #f7e3d0 48%, #f5dcc6 100%);
+}
+
+body[data-skin="spring"] .modal-sheet,
+body[data-skin="goat"] .modal-sheet {
+  background: linear-gradient(180deg, #fffdf9 0%, #fdf3e8 100%);
+}
+
+body[data-skin="spring"] .count-pill,
+body[data-skin="goat"] .count-pill,
+body[data-skin="spring"] .cell-more,
+body[data-skin="goat"] .cell-more {
+  background: rgba(191, 59, 47, 0.1);
+}
+
+body[data-skin="spring"] .day-cell.is-selected,
+body[data-skin="goat"] .day-cell.is-selected {
+  border-color: rgba(170, 50, 35, 0.5);
+}
+
+body[data-skin="spring"] .day-cell.is-today:not(.is-selected),
+body[data-skin="goat"] .day-cell.is-today:not(.is-selected) {
+  background: rgba(250, 226, 214, 0.55);
+}
+
+body[data-skin="spring"] .rule-hint,
+body[data-skin="goat"] .rule-hint {
+  border-color: rgba(191, 59, 47, 0.24);
+}
+
+body[data-skin="spring"] .input:focus,
+body[data-skin="spring"] .textarea:focus,
+body[data-skin="spring"] .select:focus,
+body[data-skin="goat"] .input:focus,
+body[data-skin="goat"] .textarea:focus,
+body[data-skin="goat"] .select:focus {
+  box-shadow: 0 0 0 3px rgba(191, 59, 47, 0.12);
+}
+
+body[data-skin="spring"] .check,
+body[data-skin="goat"] .check {
+  border-color: rgba(150, 60, 40, 0.34);
+}
+
+body[data-skin="spring"] .done-head:hover,
+body[data-skin="goat"] .done-head:hover,
+body[data-skin="spring"] .pet-link:hover,
+body[data-skin="goat"] .pet-link:hover,
+body[data-skin="spring"] .btn-text:hover,
+body[data-skin="goat"] .btn-text:hover,
+body[data-skin="spring"] .mini-btn:hover,
+body[data-skin="goat"] .mini-btn:hover,
+body[data-skin="spring"] .modal-close,
+body[data-skin="goat"] .modal-close {
+  background: rgba(191, 59, 47, 0.08);
+}
+
+body[data-skin="spring"] .link-btn:hover,
+body[data-skin="goat"] .link-btn:hover {
+  background: rgba(191, 59, 47, 0.09);
+}
+
+/* —— 冬天 —— */
+body[data-skin="winter"] .note-shell {
+  background:
+    radial-gradient(460px 220px at 10% -8%, rgba(255, 255, 255, 0.98), transparent 68%),
+    radial-gradient(380px 260px at 106% 106%, rgba(160, 200, 228, 0.34), transparent 70%),
+    linear-gradient(168deg, #fbfdff 0%, #f1f7fb 52%, #e5f0f8 100%);
+}
+
+body[data-skin="winter"] .note-shell::before {
+  background-image: radial-gradient(rgba(60, 100, 135, 0.14) 1px, transparent 1.3px);
+}
+
+body[data-skin="winter"] .cal-shell {
+  background:
+    radial-gradient(620px 280px at 8% -10%, rgba(255, 255, 255, 0.98), transparent 70%),
+    linear-gradient(160deg, #fbfdff 0%, #f0f6fb 55%, #e4eff7 100%);
+}
+
+body[data-skin="winter"] .cal-shell::before {
+  background-image: radial-gradient(rgba(60, 100, 135, 0.12) 1px, transparent 1.3px);
+}
+
+body[data-skin="winter"] .cal-side {
+  border-left-color: rgba(45, 80, 110, 0.1);
+  background: linear-gradient(180deg, rgba(252, 254, 255, 0.9) 0%, rgba(237, 245, 251, 0.74) 100%);
+}
+
+body[data-skin="winter"] .tape {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.26) 0 5px, transparent 5px 10px),
+    linear-gradient(180deg, #a9cbe0 0%, #86b0cc 100%);
+}
+
+body[data-skin="winter"] .brand-mark {
+  background: linear-gradient(145deg, #6aa7cb 0%, #4683a8 55%, #2f6584 100%);
+  box-shadow: 0 5px 12px rgba(40, 90, 125, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+body[data-skin="winter"] .quick-add {
+  border-color: rgba(45, 80, 110, 0.13);
+  background: rgba(252, 254, 255, 0.9);
+}
+
+body[data-skin="winter"] .quick-add:focus-within {
+  background: #ffffff;
+  border-color: rgba(66, 132, 173, 0.36);
+  box-shadow: 0 6px 18px rgba(45, 95, 135, 0.1), 0 0 0 3px rgba(66, 132, 173, 0.1);
+}
+
+body[data-skin="winter"] .quick-add-btn {
+  background: linear-gradient(160deg, #5a9cc4 0%, #33749c 100%);
+  box-shadow: 0 5px 12px rgba(45, 100, 140, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+body[data-skin="winter"] .quick-add-btn:hover {
+  box-shadow: 0 8px 16px rgba(45, 100, 140, 0.3);
+}
+
+body[data-skin="winter"] .btn-primary {
+  background: linear-gradient(180deg, #5a9cc4 0%, #33749c 100%);
+  box-shadow: 0 4px 10px rgba(45, 100, 140, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+body[data-skin="winter"] .btn-primary:hover {
+  box-shadow: 0 7px 15px rgba(45, 100, 140, 0.3);
+}
+
+body[data-skin="winter"] .add-btn {
+  background: linear-gradient(160deg, #5a9cc4 0%, #33749c 100%);
+  box-shadow: 0 6px 14px rgba(45, 100, 140, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+body[data-skin="winter"] .add-btn:hover {
+  box-shadow: 0 8px 18px rgba(45, 100, 140, 0.28);
+}
+
+body[data-skin="winter"] .progress-fill {
+  background: linear-gradient(90deg, #8fc3e0 0%, #3f80a8 100%);
+}
+
+body[data-skin="winter"] .note-foot {
+  background: linear-gradient(180deg, rgba(228, 240, 248, 0) 0%, rgba(225, 239, 248, 0.94) 16%, #ddecf6 48%, #d5e7f3 100%);
+}
+
+body[data-skin="winter"] .modal-sheet {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f8fc 100%);
+}
+
+body[data-skin="winter"] .count-pill,
+body[data-skin="winter"] .cell-more {
+  background: rgba(66, 132, 173, 0.14);
+}
+
+body[data-skin="winter"] .day-cell.is-selected {
+  border-color: rgba(45, 95, 135, 0.5);
+}
+
+body[data-skin="winter"] .day-cell.is-today:not(.is-selected) {
+  background: rgba(222, 238, 248, 0.62);
+}
+
+body[data-skin="winter"] .rule-hint {
+  border-color: rgba(66, 132, 173, 0.28);
+}
+
+body[data-skin="winter"] .chip {
+  background: rgba(236, 244, 250, 0.78);
+}
+
+body[data-skin="winter"] .input:focus,
+body[data-skin="winter"] .textarea:focus,
+body[data-skin="winter"] .select:focus {
+  box-shadow: 0 0 0 3px rgba(66, 132, 173, 0.13);
+}
+
+body[data-skin="winter"] .check {
+  border-color: rgba(45, 80, 110, 0.34);
+}
+
+body[data-skin="winter"] .done-head:hover,
+body[data-skin="winter"] .pet-link:hover,
+body[data-skin="winter"] .btn-text:hover,
+body[data-skin="winter"] .mini-btn:hover,
+body[data-skin="winter"] .modal-close {
+  background: rgba(66, 132, 173, 0.09);
+}
+
+body[data-skin="winter"] .link-btn:hover {
+  background: rgba(66, 132, 173, 0.1);
+}
+
+/* —— 品牌标题旁的季节小印章 —— */
+body[data-skin="spring"] .brand-title::after,
+body[data-skin="goat"] .brand-title::after,
+body[data-skin="winter"] .brand-title::after {
+  content: "";
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  vertical-align: -3px;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+body[data-skin="spring"] .brand-title::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='1.5' width='21' height='21' rx='6' fill='%23c63b2d'/%3E%3Crect x='3.4' y='3.4' width='17.2' height='17.2' rx='4.2' fill='none' stroke='%23f2c670' stroke-width='1.2' opacity='.8'/%3E%3Ctext x='12' y='17.2' text-anchor='middle' font-size='13.5' font-weight='700' font-family='Songti SC,SimSun,serif' fill='%23ffe7ae'%3E%E7%A6%8F%3C/text%3E%3C/svg%3E");
+}
+
+body[data-skin="goat"] .brand-title::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='1.5' width='21' height='21' rx='6' fill='%23c68f34'/%3E%3Crect x='3.4' y='3.4' width='17.2' height='17.2' rx='4.2' fill='none' stroke='%23fff0c8' stroke-width='1.2' opacity='.85'/%3E%3Ctext x='12' y='17.2' text-anchor='middle' font-size='13.5' font-weight='700' font-family='Songti SC,SimSun,serif' fill='%238f2418'%3E%E7%BE%8A%3C/text%3E%3C/svg%3E");
+}
+
+body[data-skin="winter"] .brand-title::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10.6' fill='%23e3f0f9' stroke='%234284ad' stroke-width='1.3'/%3E%3Cg stroke='%234284ad' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M12 5.4v13.2M6.3 8.7l11.4 6.6M17.7 8.7L6.3 15.3'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ======================================================================
+   四、桌宠：按皮肤换毛色、换装与场景
+   ====================================================================== */
+
+/* —— 桌宠配色变量（默认 = 原始奶油猫） —— */
+.pet-stage {
+  --pet-line: #E3D0B3;
+  --pet-fur-1: #FFFBF2;
+  --pet-fur-2: #F6E8D1;
+  --pet-head-1: #FFFDF7;
+  --pet-head-2: #F9EEDB;
+  --pet-limb: #FFF7E8;
+  --pet-ear: #FBF0DE;
+  --pet-ear-in: #F6C1B3;
+  --pet-belly: #FFFDF8;
+  --pet-cheek: #F5AA9B;
+  --pet-whisker: #CBB99F;
+  --pet-collar: #6F9C87;
+  --pet-collar-line: #588674;
+  --pet-bell: #F4CB72;
+  --pet-bell-line: #BE9340;
+  --pet-bell-hl: #FFF3D2;
+  --pet-tail-out: #E6D5BA;
+  --pet-tail-in: #FFF5E4;
+  --pet-sprout-line: #4F8065;
+  --pet-sprout-a: #95CBA5;
+  --pet-sprout-b: #B9E1C3;
+  --pet-shadow: rgba(35, 45, 35, 0.17);
+}
+
+#petBody stop:first-child { stop-color: var(--pet-fur-1); }
+#petBody stop:last-child { stop-color: var(--pet-fur-2); }
+#petHead stop:first-child { stop-color: var(--pet-head-1); }
+#petHead stop:last-child { stop-color: var(--pet-head-2); }
+
+.pet-svg .pet-body { stroke: var(--pet-line); }
+.pet-svg .pet-belly { fill: var(--pet-belly); }
+.pet-svg .pet-head { stroke: var(--pet-line); }
+.pet-svg .foot,
+.pet-svg .arm { fill: var(--pet-limb); stroke: var(--pet-line); }
+.pet-svg .ear { fill: var(--pet-ear); stroke: var(--pet-line); }
+.pet-svg .ear-in { fill: var(--pet-ear-in); }
+.pet-svg .cheek { fill: var(--pet-cheek); }
+.pet-svg .whiskers { stroke: var(--pet-whisker); }
+.pet-svg .collar-band { fill: var(--pet-collar); stroke: var(--pet-collar-line); }
+.pet-svg .collar-bell { fill: var(--pet-bell); stroke: var(--pet-bell-line); }
+.pet-svg .collar-hl { fill: var(--pet-bell-hl); }
+.pet-svg .tail-out { stroke: var(--pet-tail-out); }
+.pet-svg .tail-in { stroke: var(--pet-tail-in); }
+.pet-svg .pet-shadow { fill: var(--pet-shadow); }
+.pet-svg .sprout path:nth-child(1) { stroke: var(--pet-sprout-line); }
+.pet-svg .sprout path:nth-child(2) { fill: var(--pet-sprout-a); stroke: var(--pet-sprout-line); }
+.pet-svg .sprout path:nth-child(3) { fill: var(--pet-sprout-b); stroke: var(--pet-sprout-line); }
+
+/* —— 春节 / 羊年：暖调毛色 + 红项圈金铃铛 —— */
+body[data-skin="spring"] .pet-stage,
+body[data-skin="goat"] .pet-stage {
+  --pet-line: #E3CBAE;
+  --pet-fur-1: #FFFAF3;
+  --pet-fur-2: #F6E3CC;
+  --pet-head-1: #FFFDF9;
+  --pet-head-2: #F8E9D4;
+  --pet-limb: #FFF5E6;
+  --pet-ear: #FBEFDD;
+  --pet-ear-in: #F6B7A8;
+  --pet-belly: #FFFCF6;
+  --pet-cheek: #F6A297;
+  --pet-whisker: #C9AE94;
+  --pet-collar: #C84536;
+  --pet-collar-line: #9C2E22;
+  --pet-bell: #F2C560;
+  --pet-bell-line: #B98734;
+  --pet-tail-out: #E2C9A8;
+  --pet-tail-in: #FFF2DC;
+  --pet-shadow: rgba(70, 35, 20, 0.17);
+}
+
+/* —— 冬天：冷白毛色 + 冰蓝项圈 —— */
+body[data-skin="winter"] .pet-stage {
+  --pet-line: #BCD3E2;
+  --pet-fur-1: #FCFEFF;
+  --pet-fur-2: #E8F2FA;
+  --pet-head-1: #FFFFFF;
+  --pet-head-2: #EEF6FC;
+  --pet-limb: #F4FAFE;
+  --pet-ear: #F0F7FC;
+  --pet-ear-in: #E9C3C7;
+  --pet-belly: #FFFFFF;
+  --pet-cheek: #EFB4B6;
+  --pet-whisker: #A9BDCC;
+  --pet-collar: #5B92B7;
+  --pet-collar-line: #3D7092;
+  --pet-tail-out: #C6D9E7;
+  --pet-tail-in: #F4FAFE;
+  --pet-sprout-line: #4C7C66;
+  --pet-sprout-a: #9ACBB4;
+  --pet-sprout-b: #C3E2D6;
+  --pet-shadow: rgba(35, 60, 85, 0.18);
+}
+
+/* —— 装扮开关 —— */
+.pet-svg .costume { display: none; }
+body[data-skin="spring"] .pet-svg .costume-spring { display: inline; }
+body[data-skin="winter"] .pet-svg .costume-winter { display: inline; }
+body[data-skin="goat"] .pet-svg .costume-goat { display: inline; }
+body[data-skin="goat"] .pet-svg .sprout { display: none; }
+body[data-skin="goat"] .pet-svg .collar-bell,
+body[data-skin="goat"] .pet-svg .collar-hl { display: none; }
+
+/* 冬天呼白气 */
+.pet-svg .pet-breath .breath-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+body[data-skin="winter"] .pet-svg .pet-breath .breath-dot {
+  animation: pet-breath 3.6s ease-out infinite;
+}
+
+body[data-skin="winter"] .pet-svg .pet-breath .breath-2 {
+  animation-delay: 1.8s;
+}
+
+@keyframes pet-breath {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.5); }
+  25% { opacity: 0.95; }
+  70% { opacity: 0.55; }
+  100% { opacity: 0; transform: translate(10px, -9px) scale(1.3); }
+}
+
+/* 冬天：飘雪 */
+.pet-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  display: none;
+}
+
+body[data-skin="winter"] .pet-scene { display: block; }
+
+.pet-scene i {
+  position: absolute;
+  top: -12px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff, #cfe4f3);
+  opacity: 0;
+  animation: pet-snow 7s linear infinite;
+}
+
+@keyframes pet-snow {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: 0.92; }
+  85% { opacity: 0.7; }
+  100% { transform: translate(14px, 356px); opacity: 0; }
+}
+
+.pet-scene i:nth-child(1) { left: 6%; width: 5px; height: 5px; animation-duration: 7.5s; animation-delay: -0.4s; }
+.pet-scene i:nth-child(2) { left: 15%; width: 8px; height: 8px; animation-duration: 9s; animation-delay: -3.1s; }
+.pet-scene i:nth-child(3) { left: 24%; width: 5px; height: 5px; animation-duration: 6.4s; animation-delay: -1.7s; }
+.pet-scene i:nth-child(4) { left: 34%; width: 7px; height: 7px; animation-duration: 8.4s; animation-delay: -5.2s; }
+.pet-scene i:nth-child(5) { left: 43%; width: 4px; height: 4px; animation-duration: 6.8s; animation-delay: -2.6s; }
+.pet-scene i:nth-child(6) { left: 53%; width: 7px; height: 7px; animation-duration: 8.8s; animation-delay: -6.3s; }
+.pet-scene i:nth-child(7) { left: 63%; width: 5px; height: 5px; animation-duration: 7.2s; animation-delay: -0.9s; }
+.pet-scene i:nth-child(8) { left: 73%; width: 8px; height: 8px; animation-duration: 9.4s; animation-delay: -4.4s; }
+.pet-scene i:nth-child(9) { left: 82%; width: 5px; height: 5px; animation-duration: 6.6s; animation-delay: -2.1s; }
+.pet-scene i:nth-child(10) { left: 92%; width: 6px; height: 6px; animation-duration: 8s; animation-delay: -5.6s; }
+
+/* 春节 / 羊年：窗边悬挂的小灯笼（原创 SVG，福 / 羊） */
+.pet-stage::before,
+.pet-stage::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  width: 50px;
+  height: 84px;
+  display: none;
+  pointer-events: none;
+  background-position: center top;
+  background-size: contain;
+  background-repeat: no-repeat;
+  transform-origin: 50% 0;
+}
+
+.pet-stage::before { left: 6px; }
+.pet-stage::after { right: 6px; }
+
+body[data-skin="spring"] .pet-stage::before,
+body[data-skin="spring"] .pet-stage::after,
+body[data-skin="goat"] .pet-stage::before,
+body[data-skin="goat"] .pet-stage::after {
+  display: block;
+  animation: lantern-sway 3.8s ease-in-out infinite alternate;
+}
+
+body[data-skin="spring"] .pet-stage::before,
+body[data-skin="spring"] .pet-stage::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 100'%3E%3Cline x1='30' y1='0' x2='30' y2='14' stroke='%23d7a347' stroke-width='2.4'/%3E%3Crect x='19' y='13' width='22' height='7' rx='2.5' fill='%23d7a347'/%3E%3Cellipse cx='30' cy='44' rx='21' ry='24' fill='%23c63b2d'/%3E%3Cellipse cx='30' cy='44' rx='21' ry='24' fill='none' stroke='%23a52c21' stroke-width='1.6'/%3E%3Cpath d='M18 34 Q30 26 42 34 M18 54 Q30 62 42 54' fill='none' stroke='%23e6b45c' stroke-width='1.6' opacity='.7'/%3E%3Ctext x='30' y='51' text-anchor='middle' font-size='20' font-weight='700' font-family='Songti SC,SimSun,serif' fill='%23f8dc9b'%3E%E7%A6%8F%3C/text%3E%3Crect x='19' y='65' width='22' height='7' rx='2.5' fill='%23d7a347'/%3E%3Cline x1='30' y1='72' x2='30' y2='86' stroke='%23d7a347' stroke-width='2.2'/%3E%3Cpath d='M25 86 Q30 94 35 86 L33 96 L27 96 Z' fill='%23c63b2d'/%3E%3C/svg%3E");
+}
+
+body[data-skin="goat"] .pet-stage::before,
+body[data-skin="goat"] .pet-stage::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 100'%3E%3Cline x1='30' y1='0' x2='30' y2='14' stroke='%23d7a347' stroke-width='2.4'/%3E%3Crect x='19' y='13' width='22' height='7' rx='2.5' fill='%23d7a347'/%3E%3Cellipse cx='30' cy='44' rx='21' ry='24' fill='%23c63b2d'/%3E%3Cellipse cx='30' cy='44' rx='21' ry='24' fill='none' stroke='%23a52c21' stroke-width='1.6'/%3E%3Cpath d='M18 34 Q30 26 42 34 M18 54 Q30 62 42 54' fill='none' stroke='%23e6b45c' stroke-width='1.6' opacity='.7'/%3E%3Ctext x='30' y='51' text-anchor='middle' font-size='20' font-weight='700' font-family='Songti SC,SimSun,serif' fill='%23f8dc9b'%3E%E7%BE%8A%3C/text%3E%3Crect x='19' y='65' width='22' height='7' rx='2.5' fill='%23d7a347'/%3E%3Cline x1='30' y1='72' x2='30' y2='86' stroke='%23d7a347' stroke-width='2.2'/%3E%3Cpath d='M25 86 Q30 94 35 86 L33 96 L27 96 Z' fill='%23c63b2d'/%3E%3C/svg%3E");
+  animation-delay: -1.2s;
+}
+
+@keyframes lantern-sway {
+  0% { transform: rotate(-2.4deg); }
+  100% { transform: rotate(2.4deg); }
+}
+
+/* —— 桌宠气泡 / 按钮按皮肤微调 —— */
+body[data-skin="spring"] .bubble-card,
+body[data-skin="goat"] .bubble-card {
+  border-color: #ecd2bd;
+  background: linear-gradient(180deg, #fffdf9 0%, #fff7ef 100%);
+}
+
+body[data-skin="spring"] .bubble-card::after,
+body[data-skin="goat"] .bubble-card::after {
+  border-right-color: #ecd2bd;
+  border-bottom-color: #ecd2bd;
+  background: #fff7ef;
+}
+
+body[data-skin="spring"] .rem-btn.ghost,
+body[data-skin="goat"] .rem-btn.ghost {
+  background: rgba(250, 238, 226, 0.9);
+}
+
+body[data-skin="spring"] .rem-btn.done,
+body[data-skin="goat"] .rem-btn.done {
+  background: linear-gradient(160deg, #d0563f 0%, #9c2c1f 100%);
+  box-shadow: 0 4px 10px rgba(150, 40, 28, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+body[data-skin="spring"] .rem-btn.done:hover,
+body[data-skin="goat"] .rem-btn.done:hover {
+  box-shadow: 0 6px 13px rgba(150, 40, 28, 0.34);
+}
+
+body[data-skin="winter"] .bubble-card {
+  border-color: #cfe0ec;
+  background: linear-gradient(180deg, #ffffff 0%, #f4f9fd 100%);
+}
+
+body[data-skin="winter"] .bubble-card::after {
+  border-right-color: #cfe0ec;
+  border-bottom-color: #cfe0ec;
+  background: #f4f9fd;
+}
+
+body[data-skin="winter"] .rem-btn.ghost {
+  background: rgba(234, 243, 250, 0.92);
+}
+
+body[data-skin="winter"] .rem-btn.done {
+  background: linear-gradient(160deg, #5a9cc4 0%, #33749c 100%);
+  box-shadow: 0 4px 10px rgba(45, 100, 140, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+body[data-skin="winter"] .rem-btn.done:hover {
+  box-shadow: 0 6px 13px rgba(45, 100, 140, 0.32);
+}
+
+body[data-skin="winter"] .tool-btn {
+  border-color: #d3e2ec;
+  background: rgba(252, 254, 255, 0.95);
+}
+
+body[data-skin="winter"] .skin-panel,
+body[data-skin="winter"] .skin-pop {
+  background: linear-gradient(180deg, #ffffff 0%, #f2f8fc 100%);
+}
+
+body[data-skin="winter"] .skin-strip .skin-opt {
+  background: rgba(244, 249, 253, 0.86);
+}
+
+body[data-skin="winter"] .pet-link .status-dot.is-online {
+  background: #5aa2c8;
+  box-shadow: 0 0 0 3px rgba(90, 162, 200, 0.18);
+}

@@ -178,13 +178,13 @@ def _shift(layer, x, y, canvas):
     return out
 
 
-def make_tray_png(size=64):
+def make_tray_png(size=64, outer="#3F6E5C", inner="#4C7F6A"):
     W = size * S
     img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    # 绿色圆形底
-    d.ellipse([W * 0.02, W * 0.02, W * 0.98, W * 0.98], fill=rgba("#3F6E5C"))
-    d.ellipse([W * 0.06, W * 0.05, W * 0.94, W * 0.93], fill=rgba("#4C7F6A"))
+    # 圆形底色（默认鼠尾草绿；各皮肤可换色）
+    d.ellipse([W * 0.02, W * 0.02, W * 0.98, W * 0.98], fill=rgba(outer))
+    d.ellipse([W * 0.06, W * 0.05, W * 0.94, W * 0.93], fill=rgba(inner))
     # 猫脸（简化，超采样后缩放）
     face = cat_face(S * 2, 512)
     face = face.resize((int(W * 0.78), int(W * 0.78)), Image.LANCZOS)
@@ -205,7 +205,16 @@ def main():
     tray.save(os.path.join(ASSETS, "tray.png"))
     tray.resize((32, 32), Image.LANCZOS).save(os.path.join(ASSETS, "tray@32.png"))
 
-    print("icons generated:", icon_path, ico_path)
+    # 皮肤专属托盘图标：底色随皮肤变化（默认已生成 tray.png）
+    skin_trays = [
+        ("spring", "#9E2B20", "#C64836"),
+        ("winter", "#33688B", "#5A9CC4"),
+        ("goat", "#B98530", "#B5372B"),
+    ]
+    for skin, outer, inner in skin_trays:
+        make_tray_png(64, outer, inner).save(os.path.join(ASSETS, f"tray-{skin}.png"))
+
+    print("icons generated:", icon_path, ico_path, "+", len(skin_trays) + 1, "tray icons")
 
 
 if __name__ == "__main__":

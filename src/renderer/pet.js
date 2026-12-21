@@ -13,6 +13,10 @@
   const petWrap = $('#pet-wrap');
   const fxLayer = $('#fx');
   const btnQuiet = $('#btn-quiet');
+  const btnSkin = $('#btn-skin');
+  const skinPanel = $('#skin-panel');
+  const skinStrip = $('#skin-strip');
+  const skinPanelClose = $('#skin-panel-close');
 
   const firstRun = new URLSearchParams(window.location.search).get('first') === '1';
 
@@ -46,6 +50,10 @@
   }
 
   function isInteractiveAt(x, y) {
+    if (skinPanel && !skinPanel.hidden) {
+      const sr = skinPanel.getBoundingClientRect();
+      if (within(sr, x, y, 4)) return true;
+    }
     if (bubble.classList.contains('is-show')) {
       const br = bubble.getBoundingClientRect();
       if (within(br, x, y, 3)) return true;
@@ -139,6 +147,41 @@
   }
 
   // ---------------------------------------------------------------------------
+  // 换肤面板
+  // ---------------------------------------------------------------------------
+  function renderSkinStrip() {
+    if (!skinStrip) return;
+    const current = L.normalizeSkin(state && state.settings && state.settings.activeSkin);
+    skinStrip.innerHTML = window.XM.skinOptions(L.SKINS, current, false);
+  }
+
+  function openSkinPanel() {
+    if (!skinPanel) return;
+    renderSkinStrip();
+    if (currentReminder) {
+      hideBubble();
+    } else {
+      clearSpeechTimer();
+      if (bubbleMode === 'speech') {
+        hideBubble();
+        bubbleMode = 'none';
+      }
+    }
+    skinPanel.hidden = false;
+    if (btnSkin) btnSkin.classList.add('is-active');
+  }
+
+  function closeSkinPanel() {
+    if (!skinPanel || skinPanel.hidden) return;
+    skinPanel.hidden = true;
+    if (btnSkin) btnSkin.classList.remove('is-active');
+    if (currentReminder) {
+      renderReminderBubble(currentReminder);
+      showBubble();
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // 提醒队列与音效
   // ---------------------------------------------------------------------------
   function playChime() {
@@ -199,6 +242,7 @@
     if (quietActive || currentReminder) return;
     const next = reminderQueue.shift();
     if (!next) return;
+    closeSkinPanel();
     clearNextTimer();
     clearSpeechTimer();
     currentReminder = next;
@@ -259,6 +303,12 @@
   function applyState(next) {
     if (!next || !next.settings) return;
     state = next;
+    const skin = L.normalizeSkin(next.settings.activeSkin);
+    document.body.dataset.skin = skin;
+    if (skinPanel && !skinPanel.hidden) {
+      const active = skinStrip.querySelector('.skin-opt.is-active');
+      if (!active || active.dataset.skinOpt !== skin) renderSkinStrip();
+    }
     soundEnabled = next.settings.sound !== false;
     const wasQuiet = quietActive;
     quietActive = Boolean(next.settings.quietActive);
@@ -267,6 +317,7 @@
 
     if (quietActive) {
       if (!wasQuiet) {
+        closeSkinPanel();
         clearSpeechTimer();
         clearNextTimer();
         reminderQueue = [];
@@ -329,13 +380,36 @@
       try {
         if (act === 'note') await api.openNote();
         else if (act === 'calendar') await api.openCalendar();
-        else if (act === 'quiet') {
+        else if (act === 'skin') {
+          if (skinPanel.hidden) openSkinPanel();
+          else closeSkinPanel();
+        } else if (act === 'quiet') {
           if (quietActive) await api.clearQuiet();
           else await api.quiet(30);
         } else if (act === 'hide') {
           await api.setPetVisible(false);
         }
       } catch (_) { /* ignore */ }
+    });
+
+    if (skinPanel) {
+      skinPanel.addEventListener('click', async (e) => {
+        if (skinPanelClose && (e.target === skinPanelClose || skinPanelClose.contains(e.target))) {
+          closeSkinPanel();
+          return;
+        }
+        const opt = e.target.closest('[data-skin-opt]');
+        if (!opt) return;
+        const id = opt.dataset.skinOpt;
+        if (!state || L.normalizeSkin(state.settings.activeSkin) === id) return;
+        try {
+          await api.setSkin(id);
+        } catch (_) { /* ignore */ }
+      });
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && skinPanel && !skinPanel.hidden) closeSkinPanel();
     });
 
     api.onState(applyState);
@@ -345,6 +419,7 @@
       // 主进程重新显示桌宠时会恢复点击穿透，这里同步本地状态
       ignoring = true;
       stage.classList.remove('is-interactive');
+      closeSkinPanel();
       if (!quietActive) showSpeech('我回来啦～', 2000);
     });
   }

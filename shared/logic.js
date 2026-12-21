@@ -19,6 +19,28 @@ const PRIORITIES = {
 
 const PRIORITY_ORDER = [3, 2, 1, 0];
 
+/**
+ * 皮肤（主题）定义：纯数据，界面视觉在 src/renderer/styles/skins.css 实现。
+ * - default：奶油纸色 + 鼠尾草绿（原始风格）
+ * - spring ：春节，喜庆红 + 金 + 暖橘
+ * - winter ：冬天，冬雪冷白 + 冰蓝
+ * - goat   ：2027 丁未羊年，春节配色 + 小满羊年装扮（羊角、羊毛卷、铃铛）
+ */
+const SKINS = [
+  { id: 'default', name: '默认', hint: '奶油纸色 · 鼠尾草绿' },
+  { id: 'spring', name: '春节', hint: '喜庆红 · 灯笼福字' },
+  { id: 'winter', name: '冬天', hint: '冬雪冷白 · 冰蓝围巾' },
+  { id: 'goat', name: '羊年', hint: '春节红 · 羊年装扮' }
+];
+
+function normalizeSkin(id) {
+  return SKINS.some((skin) => skin.id === id) ? id : 'default';
+}
+
+function skinMeta(id) {
+  return SKINS.find((skin) => skin.id === normalizeSkin(id));
+}
+
 const TIMED_OFFSETS = {
   at: 0,
   '5m': 5,
@@ -445,6 +467,9 @@ module.exports = {
   DAY,
   PRIORITIES,
   PRIORITY_ORDER,
+  SKINS,
+  normalizeSkin,
+  skinMeta,
   TIMED_OFFSETS,
   TIMED_REMIND_OPTIONS,
   DATE_REMIND_OPTIONS,

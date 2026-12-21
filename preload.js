@@ -33,6 +33,7 @@ const api = {
   hideWindow: (which) => ipcRenderer.invoke('window:hide', which),
   setPin: (which, value) => ipcRenderer.invoke('window:set-pin', { which, value }),
   setSound: (value) => ipcRenderer.invoke('settings:set-sound', value),
+  setSkin: (value) => ipcRenderer.invoke('settings:set-skin', value),
   setLaunchAtLogin: (value) => ipcRenderer.invoke('settings:set-launch', value),
   setPetVisible: (value) => ipcRenderer.invoke('pet:set-visible', value),
   quiet: (minutes) => ipcRenderer.invoke('pet:quiet', minutes),
@@ -43,6 +44,9 @@ const api = {
   logic: {
     PRIORITIES: logic.PRIORITIES,
     PRIORITY_ORDER: logic.PRIORITY_ORDER,
+    SKINS: logic.SKINS,
+    normalizeSkin: logic.normalizeSkin,
+    skinMeta: logic.skinMeta,
     toDateKey: logic.toDateKey,
     fromDateKey: logic.fromDateKey,
     addDays: logic.addDays,

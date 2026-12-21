@@ -1,6 +1,6 @@
 {
   "name": "xiaoman-todo",
-  "version": "2.0.0",
+  "version": "2.5.0",
   "description": "小满待办 —— 便签、日历与桌宠三合一的 Windows 桌面待办小工具",
   "main": "main.js",
   "author": "Xiaoman Desk",
@@ -34,7 +34,7 @@
       "src/**/*",
       "assets/icon.png",
       "assets/icon.ico",
-      "assets/tray.png",
+      "assets/tray*.png",
       "package.json",
       "!tests/**",
       "!scripts/**",

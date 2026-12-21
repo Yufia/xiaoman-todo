@@ -5,7 +5,7 @@
 一个常驻 Windows 桌面的待办小工具，由三种形态组成：**便签**、**日历**、**桌宠「满满」**。
 它们共享同一份待办数据，任意一处修改，其余两处实时同步。
 
-> **当前版本：第二版 · v2.0.0**（2026-12-19）—— 体积优化版：功能与第一版完全一致，安装包与便携版缩小约 15%。
+> **当前版本：第 2.5 版 · v2.5.0**（2026-12-21）—— 新增四款皮肤：默认 / 春节 / 冬天 / 2027 羊年，便签、日历与桌宠一起换装。
 > 更新记录见 [CHANGELOG.md](CHANGELOG.md)，安装包与便携版见本仓库的 Releases。
 
 ![便签](screenshots/final/01-note.png)
@@ -51,6 +51,33 @@
 - 安静模式下满满闭眼打盹，期间到点的提醒会被静默跳过（不会积压到恢复后补弹）；30 分钟后自动恢复，也可手动恢复。
 
 ![桌宠安静模式](screenshots/final/09-pet-quiet.png)
+
+## 皮肤
+
+四款可切换皮肤，一次切换便签、日历、桌宠全部换装，并记住你的选择：
+
+| 皮肤 | 主色 | 亮点 |
+| --- | --- | --- |
+| **默认** | 奶油纸色 · 鼠尾草绿 | 原来的小满 |
+| **春节** | 喜庆红 · 金 · 暖橘 | 窗边「福」字小灯笼、红项圈金铃铛与「福」字坠饰、暖红纸面与金色胶带、标题旁「福」字印章 |
+| **冬天** | 冬雪冷白 · 冰蓝 | 桌宠窗口飘雪，满满戴冰蓝围巾、头顶落雪、呼出白气；冷白冰蓝界面与雪花印章 |
+| **羊年（2027）** | 春节红 · 金 | 满满套上羊年装扮：卷卷羊毛、盘羊角、大金铃铛；灯笼与印章换成「羊」字（2027 为丁未羊年） |
+
+- **换肤入口**：便签右上角调色盘按钮、桌宠工具条的「换皮肤」按钮（弹出四款面板，可即时对比）、或系统托盘的「皮肤」子菜单。
+- 选择即时生效，三个窗口同步；保存在数据文件的 `settings.activeSkin`，重启后保持。
+- 托盘图标随皮肤换色（默认绿 / 春节红 / 冬天蓝 / 羊年红金）。
+- 皮肤中的灯笼、福 / 羊印章、雪花、围巾、羊角与羊毛卷全部是原创 CSS / SVG，不引入第三方素材。
+
+![皮肤选择](screenshots/final/11-skin-picker.png)
+![春节皮肤](screenshots/final/12-skin-spring.png)
+![冬天皮肤](screenshots/final/13-skin-winter.png)
+![羊年皮肤](screenshots/final/14-skin-goat-note.png)
+
+![春节满满](screenshots/final/15-pet-spring.png)
+![冬天满满](screenshots/final/16-pet-winter.png)
+![羊年满满](screenshots/final/17-pet-goat.png)
+
+![春节日历](screenshots/final/19-calendar-spring.png)
 
 ## 重要程度与自动升级
 
@@ -117,8 +144,8 @@ npm run pack         # 只生成免安装目录，便于快速验证
 main.js                 主进程：窗口管理、托盘、存储、提醒调度、IPC
 preload.js              contextBridge 安全暴露的 window.xiaoman API
 shared/logic.js         主进程与界面共用的纯逻辑（优先级、提醒时间、顺延、排序、日历）
-src/renderer/           便签（note.*）、日历（calendar.*）、桌宠（pet.*）与样式
-assets/                 应用图标与托盘图标
+src/renderer/           便签（note.*）、日历（calendar.*）、桌宠（pet.*）与样式（base / note / calendar / pet / skins）
+assets/                 应用图标、托盘图标（含皮肤换色版 tray-spring / tray-winter / tray-goat）
 tests/logic.test.js     npm test 的单元测试
 scripts/e2e.js          npm run test:e2e 的端到端脚本
 scripts/afterPack.js    打包后的裁剪钩子（移除用不到的 dxcompiler.dll / dxil.dll）
@@ -131,8 +158,8 @@ screenshots/e2e/        npm run test:e2e 运行时自动输出的过程截图
 
 | 文件 | 大小 | 说明 |
 | --- | --- | --- |
-| `XiaomanTodo-Setup-2.0.0.exe` | 约 83 MB | NSIS 安装包（可选安装目录、创建桌面与开始菜单快捷方式） |
-| `XiaomanTodo-Portable-2.0.0.exe` | 约 76.5 MB | 便携版，单个可执行文件，双击即用 |
+| `XiaomanTodo-Setup-2.5.0.exe` | 约 83 MB | NSIS 安装包（可选安装目录、创建桌面与开始菜单快捷方式） |
+| `XiaomanTodo-Portable-2.5.0.exe` | 约 76.5 MB | 便携版，单个可执行文件，双击即用 |
 | `win-unpacked/` | 约 256 MB | 免安装目录，可直接运行其中的 `小满待办.exe` |
 
 ### 体积优化说明
@@ -156,7 +183,7 @@ screenshots/e2e/        npm run test:e2e 运行时自动输出的过程截图
 
 ## 版本号约定
 
-- 当前为 **第二版 · v2.0.0**；`package.json` 的 `version`、Git tag、GitHub Release 三者保持一致。
+- 当前为 **第 2.5 版 · v2.5.0**；`package.json` 的 `version`、Git tag、GitHub Release 三者保持一致。
 - 以后每次发布更新，版号依次为「第三版」「第四版」……，对应 `v3.0.0`、`v4.0.0`……，并在 `CHANGELOG.md` 记录变更。
 - 安装包与便携版作为对应 Release 的附件上传，不提交进源码仓库；`CHANGELOG.md` 记录每个版本的变更。
 

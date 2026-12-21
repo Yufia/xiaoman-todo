@@ -337,6 +337,7 @@
   // ---------------------------------------------------------------------------
   function render() {
     if (!state) return;
+    document.body.dataset.skin = L.normalizeSkin(state.settings.activeSkin);
     const now = Date.now();
     const nowDate = new Date(now);
     const newToday = L.toDateKey(nowDate);

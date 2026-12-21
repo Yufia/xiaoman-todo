@@ -7,15 +7,30 @@
   <title>满满 · 桌宠</title>
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/pet.css">
+  <link rel="stylesheet" href="styles/skins.css">
 </head>
 <body class="page-pet">
   <div id="stage" class="pet-stage">
+    <div id="pet-scene" class="pet-scene" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+
     <div id="bubble" class="bubble" role="status" aria-live="polite"></div>
+
+    <div id="skin-panel" class="skin-panel" role="dialog" aria-label="选择皮肤" hidden>
+      <div class="skin-panel-head">
+        <b>换皮肤</b>
+        <button type="button" id="skin-panel-close" class="skin-panel-close" aria-label="关闭"><span data-icon="x" data-size="12"></span></button>
+      </div>
+      <div id="skin-strip" class="skin-strip" role="radiogroup" aria-label="皮肤"></div>
+    </div>
+
     <div id="fx" class="fx-layer" aria-hidden="true"></div>
 
     <div id="toolbar" class="toolbar no-drag" aria-label="桌宠快捷操作">
       <button type="button" class="tool-btn" data-act="note" title="打开便签" aria-label="打开便签"><span data-icon="note" data-size="16"></span></button>
       <button type="button" class="tool-btn" data-act="calendar" title="打开日历" aria-label="打开日历"><span data-icon="calendar" data-size="16"></span></button>
+      <button type="button" class="tool-btn" id="btn-skin" data-act="skin" title="换皮肤" aria-label="换皮肤"><span data-icon="palette" data-size="16"></span></button>
       <button type="button" class="tool-btn" id="btn-quiet" data-act="quiet" title="安静 30 分钟" aria-label="安静 30 分钟"><span data-icon="moon" data-size="15"></span></button>
       <button type="button" class="tool-btn" data-act="hide" title="隐藏桌宠（可在托盘或便签里找回）" aria-label="隐藏桌宠"><span data-icon="eyeOff" data-size="16"></span></button>
     </div>
@@ -36,24 +51,24 @@
         <ellipse class="pet-shadow" cx="100" cy="188" rx="48" ry="7" fill="rgba(35,45,35,.17)"/>
 
         <g class="tail">
-          <path d="M140 164 C 172 168 186 148 177 131 C 171 120 158 121 156 131" fill="none" stroke="#E6D5BA" stroke-width="17" stroke-linecap="round"/>
-          <path d="M140 164 C 172 168 186 148 177 131 C 171 120 158 121 156 131" fill="none" stroke="#FFF5E4" stroke-width="11.5" stroke-linecap="round"/>
+          <path class="tail-out" d="M140 164 C 172 168 186 148 177 131 C 171 120 158 121 156 131" fill="none" stroke="#E6D5BA" stroke-width="17" stroke-linecap="round"/>
+          <path class="tail-in" d="M140 164 C 172 168 186 148 177 131 C 171 120 158 121 156 131" fill="none" stroke="#FFF5E4" stroke-width="11.5" stroke-linecap="round"/>
         </g>
 
         <g class="ears">
-          <path d="M58 58 L47 15 Q46 9 52 11 L92 30 Z" fill="#FBF0DE" stroke="#E3D0B3" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M142 58 L153 15 Q154 9 148 11 L108 30 Z" fill="#FBF0DE" stroke="#E3D0B3" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M60 46 L54 23 L80 34 Z" fill="#F6C1B3"/>
-          <path d="M140 46 L146 23 L120 34 Z" fill="#F6C1B3"/>
+          <path class="ear" d="M58 58 L47 15 Q46 9 52 11 L92 30 Z" fill="#FBF0DE" stroke="#E3D0B3" stroke-width="2.5" stroke-linejoin="round"/>
+          <path class="ear" d="M142 58 L153 15 Q154 9 148 11 L108 30 Z" fill="#FBF0DE" stroke="#E3D0B3" stroke-width="2.5" stroke-linejoin="round"/>
+          <path class="ear-in" d="M60 46 L54 23 L80 34 Z" fill="#F6C1B3"/>
+          <path class="ear-in" d="M140 46 L146 23 L120 34 Z" fill="#F6C1B3"/>
         </g>
 
         <g class="feet">
-          <ellipse cx="77" cy="177" rx="16" ry="10" fill="#FFF7E8" stroke="#E3D0B3" stroke-width="2.4"/>
-          <ellipse cx="123" cy="177" rx="16" ry="10" fill="#FFF7E8" stroke="#E3D0B3" stroke-width="2.4"/>
+          <ellipse class="foot" cx="77" cy="177" rx="16" ry="10" fill="#FFF7E8" stroke="#E3D0B3" stroke-width="2.4"/>
+          <ellipse class="foot" cx="123" cy="177" rx="16" ry="10" fill="#FFF7E8" stroke="#E3D0B3" stroke-width="2.4"/>
         </g>
 
-        <ellipse cx="100" cy="148" rx="43" ry="35" fill="url(#petBody)" stroke="#E3D0B3" stroke-width="2.5"/>
-        <ellipse cx="100" cy="156" rx="25" ry="21" fill="#FFFDF8" opacity=".72"/>
+        <ellipse class="pet-body" cx="100" cy="148" rx="43" ry="35" fill="url(#petBody)" stroke="#E3D0B3" stroke-width="2.5"/>
+        <ellipse class="pet-belly" cx="100" cy="156" rx="25" ry="21" fill="#FFFDF8" opacity=".72"/>
 
         <g class="arms">
           <ellipse class="arm arm-l" cx="59" cy="149" rx="10" ry="14" fill="#FFF7E8" stroke="#E3D0B3" stroke-width="2.4"/>
@@ -61,9 +76,26 @@
         </g>
 
         <g class="collar">
-          <path d="M68 117 Q100 137 132 117 L127 129 Q100 147 73 129 Z" fill="#6F9C87" stroke="#588674" stroke-width="2" stroke-linejoin="round"/>
-          <circle cx="100" cy="137" r="5.2" fill="#F4CB72" stroke="#BE9340" stroke-width="1.8"/>
-          <circle cx="98.4" cy="135.4" r="1.4" fill="#FFF3D2" opacity=".85"/>
+          <path class="collar-band" d="M68 117 Q100 137 132 117 L127 129 Q100 147 73 129 Z" fill="#6F9C87" stroke="#588674" stroke-width="2" stroke-linejoin="round"/>
+          <circle class="collar-bell" cx="100" cy="137" r="5.2" fill="#F4CB72" stroke="#BE9340" stroke-width="1.8"/>
+          <circle class="collar-hl" cx="98.4" cy="135.4" r="1.4" fill="#FFF3D2" opacity=".85"/>
+        </g>
+
+        <g class="costume costume-spring">
+          <line x1="100" y1="142" x2="100" y2="147" stroke="#E4B75E" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M100 146 L110 156 L100 166 L90 156 Z" fill="#C84536" stroke="#E4B75E" stroke-width="1.6" stroke-linejoin="round"/>
+          <text x="100" y="159.8" text-anchor="middle" font-size="9" font-weight="700" font-family="Songti SC, SimSun, serif" fill="#FFE9B8">福</text>
+        </g>
+
+        <g class="costume costume-winter">
+          <path d="M63 111 C81 129 119 129 137 111 L139 126 C121 143 79 143 61 126 Z" fill="#DCEBF6" stroke="#8FB3CC" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M67 120 C84 134 116 134 133 120" fill="none" stroke="#8FB3CC" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>
+          <path d="M124 128 C134 138 137 152 132 166 L120 162 C125 150 124 138 116 131 Z" fill="#DCEBF6" stroke="#8FB3CC" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M122 162 L120 170 M126 163 L125 171 M130 164 L130 172" stroke="#8FB3CC" stroke-width="2" stroke-linecap="round"/>
+          <g class="pet-breath">
+            <circle class="breath-dot breath-1" cx="118" cy="101" r="4" fill="#FFFFFF" opacity="0"/>
+            <circle class="breath-dot breath-2" cx="124" cy="98" r="2.8" fill="#FFFFFF" opacity="0"/>
+          </g>
         </g>
 
         <g class="sprout">
@@ -72,10 +104,38 @@
           <path d="M102 14 C112 2 125 4 132 12 C122 20 109 20 102 14 Z" fill="#B9E1C3" stroke="#4F8065" stroke-width="2" stroke-linejoin="round"/>
         </g>
 
-        <ellipse cx="100" cy="80" rx="57" ry="49" fill="url(#petHead)" stroke="#E3D0B3" stroke-width="2.5"/>
+        <g class="costume costume-winter costume-winter-snow">
+          <circle cx="76" cy="13" r="2.6" fill="#FFFFFF" stroke="#A9C7DC" stroke-width=".9"/>
+          <circle cx="128" cy="9" r="2.4" fill="#FFFFFF" stroke="#A9C7DC" stroke-width=".9"/>
+          <circle cx="101" cy="8" r="2.2" fill="#FFFFFF" stroke="#A9C7DC" stroke-width=".9"/>
+        </g>
 
-        <ellipse cx="60" cy="93" rx="10.5" ry="6" fill="#F5AA9B" opacity=".58"/>
-        <ellipse cx="140" cy="93" rx="10.5" ry="6" fill="#F5AA9B" opacity=".58"/>
+        <ellipse class="pet-head" cx="100" cy="80" rx="57" ry="49" fill="url(#petHead)" stroke="#E3D0B3" stroke-width="2.5"/>
+
+        <g class="costume costume-goat">
+          <g fill="none" stroke-linecap="round">
+            <path d="M64 49 C47 44 33 31 35 18 C37 7 53 5 59 15 C63 23 56 31 47 27" stroke="#B8863F" stroke-width="11"/>
+            <path d="M136 49 C153 44 167 31 165 18 C163 7 147 5 141 15 C137 23 144 31 153 27" stroke="#B8863F" stroke-width="11"/>
+            <path d="M64 49 C47 44 33 31 35 18 C37 7 53 5 59 15 C63 23 56 31 47 27" stroke="#E2BB78" stroke-width="5.5"/>
+            <path d="M136 49 C153 44 167 31 165 18 C163 7 147 5 141 15 C137 23 144 31 153 27" stroke="#E2BB78" stroke-width="5.5"/>
+          </g>
+          <g fill="#FFFCF4" stroke="#E3D0B3" stroke-width="2.4">
+            <circle cx="100" cy="26" r="11"/>
+            <circle cx="73" cy="43" r="13"/>
+            <circle cx="89" cy="32" r="14"/>
+            <circle cx="110" cy="32" r="14"/>
+            <circle cx="127" cy="43" r="13"/>
+            <circle cx="59" cy="57" r="9"/>
+            <circle cx="141" cy="57" r="9"/>
+          </g>
+          <circle class="goat-bell" cx="100" cy="138" r="7.4" fill="#F4CB72" stroke="#B98734" stroke-width="2"/>
+          <path d="M93 136 Q100 141 107 136" fill="none" stroke="#B98734" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="97.6" cy="135" r="1.8" fill="#FFF3D2" opacity=".9"/>
+          <circle cx="100" cy="145.6" r="1.7" fill="#B98734"/>
+        </g>
+
+        <ellipse class="cheek" cx="60" cy="93" rx="10.5" ry="6" fill="#F5AA9B" opacity=".58"/>
+        <ellipse class="cheek" cx="140" cy="93" rx="10.5" ry="6" fill="#F5AA9B" opacity=".58"/>
 
         <g class="whiskers" stroke="#CBB99F" stroke-width="1.6" stroke-linecap="round" opacity=".85" fill="none">
           <path d="M30 82 L44 85"/><path d="M28 93 L43 93"/>
@@ -95,7 +155,7 @@
           <path d="M112 80 Q120 87 128 80"/>
         </g>
 
-        <g fill="none" stroke="#6B5545" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <g class="mouth" fill="none" stroke="#6B5545" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M100 87 L100 91"/>
           <path d="M100 91 Q95.5 98 90 93.5"/>
           <path d="M100 91 Q104.5 98 110 93.5"/>

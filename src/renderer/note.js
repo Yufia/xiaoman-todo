@@ -34,6 +34,8 @@
     progressQuote: $('#progress-quote'),
     progressFill: $('#progress-fill'),
     petToggle: $('#pet-toggle'),
+    btnSkin: $('#btn-skin'),
+    skinPop: $('#skin-pop'),
     btnCalendar: $('#btn-calendar'),
     btnPin: $('#btn-pin'),
     btnClose: $('#btn-close'),
@@ -226,8 +228,27 @@
     return '一件一件来，不着急';
   }
 
+  function renderSkinPop() {
+    if (!els.skinPop) return;
+    const current = L.normalizeSkin(state && state.settings && state.settings.activeSkin);
+    els.skinPop.innerHTML = `<div class="skin-pop-head"><b>皮肤</b><span>点一下，立刻换装</span></div>${window.XM.skinOptions(L.SKINS, current, true)}`;
+  }
+
+  function setSkinPop(open) {
+    if (!els.skinPop) return;
+    els.skinPop.hidden = !open;
+    els.btnSkin.classList.toggle('is-active', open);
+    if (open) renderSkinPop();
+  }
+
   function render() {
     if (!state) return;
+    document.body.dataset.skin = L.normalizeSkin(state.settings.activeSkin);
+    if (els.skinPop && !els.skinPop.hidden) {
+      const active = els.skinPop.querySelector('.skin-opt.is-active');
+      const current = L.normalizeSkin(state.settings.activeSkin);
+      if (!active || active.dataset.skinOpt !== current) renderSkinPop();
+    }
     const now = Date.now();
     const nowDate = new Date(now);
     const newToday = L.toDateKey(nowDate);
@@ -456,6 +477,32 @@
     });
 
     els.btnCalendar.addEventListener('click', () => api.openCalendar());
+    if (els.btnSkin) {
+      els.btnSkin.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setSkinPop(els.skinPop.hidden);
+      });
+    }
+    if (els.skinPop) {
+      els.skinPop.addEventListener('click', async (e) => {
+        const opt = e.target.closest('[data-skin-opt]');
+        if (!opt) return;
+        const id = opt.dataset.skinOpt;
+        if (!state || L.normalizeSkin(state.settings.activeSkin) === id) return;
+        try {
+          await api.setSkin(id);
+          const meta = L.skinMeta(id);
+          toast({ text: `已换成「${meta.name}」皮肤`, icon: 'palette', duration: 1900 });
+        } catch (err) {
+          toast({ text: `换肤失败：${cleanError(err)}`, tone: 'reminder', icon: 'bell' });
+        }
+      });
+    }
+    document.addEventListener('click', (e) => {
+      if (!els.skinPop || els.skinPop.hidden) return;
+      if (els.skinPop.contains(e.target) || (els.btnSkin && els.btnSkin.contains(e.target))) return;
+      setSkinPop(false);
+    });
     els.btnClose.addEventListener('click', () => api.hideWindow('note'));
     els.btnPin.addEventListener('click', async () => {
       const current = Boolean(state && state.settings.noteAlwaysOnTop);
@@ -501,7 +548,10 @@
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') disarmDelete();
+      if (e.key === 'Escape') {
+        disarmDelete();
+        if (els.skinPop && !els.skinPop.hidden) setSkinPop(false);
+      }
     });
   }
 

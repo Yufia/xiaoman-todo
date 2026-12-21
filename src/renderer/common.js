@@ -37,7 +37,9 @@
     heart:
       '<path d="M12 20.2S3.8 15 3.8 9.2A4.4 4.4 0 0 1 12 6.7a4.4 4.4 0 0 1 8.2 2.5c0 5.8-8.2 11-8.2 11Z"/>',
     clockSmall: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/>',
-    inbox: '<path d="M4 13.5l2.6-7.2A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.3L20 13.5v4a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 17.5v-4Z"/><path d="M4 13.5h4.3l1.2 2.2h5l1.2-2.2H20"/>'
+    inbox: '<path d="M4 13.5l2.6-7.2A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.3L20 13.5v4a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 17.5v-4Z"/><path d="M4 13.5h4.3l1.2 2.2h5l1.2-2.2H20"/>',
+    palette:
+      '<path d="M12 3.4a8.6 8.6 0 1 0 0 17.2c1.5 0 2.4-.9 2.4-2 0-.6-.2-1-.5-1.4-.3-.4-.5-.8-.5-1.3 0-1 .9-1.8 2-1.8h1.6a3.9 3.9 0 0 0 3.8-3.9c0-4-3.9-6.8-8.8-6.8Z"/><circle cx="7.9" cy="11.7" r="1"/><circle cx="10.3" cy="7.9" r="1"/><circle cx="14.6" cy="7.8" r="1"/>'
   };
 
   function escapeHtml(value) {
@@ -93,11 +95,22 @@
     return `prio-${Number(level)}`;
   }
 
+  function skinOptions(skins, current, withHint) {
+    return (skins || []).map((skin) => {
+      const active = skin.id === current;
+      return `<button type="button" class="skin-opt${active ? ' is-active' : ''}" data-skin-opt="${escapeHtml(skin.id)}" role="menuitemradio" aria-checked="${active ? 'true' : 'false'}" title="${escapeHtml(skin.hint || skin.name)}">` +
+        `<span class="skin-swatch" data-sw="${escapeHtml(skin.id)}" aria-hidden="true"></span>` +
+        `<span class="skin-opt-text"><b>${escapeHtml(skin.name)}</b>${withHint ? `<small>${escapeHtml(skin.hint || '')}</small>` : ''}</span>` +
+        '</button>';
+    }).join('');
+  }
+
   window.XM = {
     icon,
     escapeHtml,
     toast,
     priorityClass,
+    skinOptions,
     PRIORITIES: {
       3: { label: '重要且紧急', short: '立刻去做', color: 'coral' },
       2: { label: '重要不紧急', short: '排进日程', color: 'sage' },

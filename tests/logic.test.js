@@ -283,6 +283,21 @@ test('月历矩阵：周一起始，共 42 天', () => {
   assert.equal(logic.weekdayIndex('2026-12-21'), 0);
 });
 
+test('皮肤列表与规范化', () => {
+  assert.equal(logic.SKINS.length, 4);
+  assert.deepEqual(logic.SKINS.map((s) => s.id), ['default', 'spring', 'winter', 'goat']);
+  assert.equal(logic.normalizeSkin('spring'), 'spring');
+  assert.equal(logic.normalizeSkin('winter'), 'winter');
+  assert.equal(logic.normalizeSkin('goat'), 'goat');
+  assert.equal(logic.normalizeSkin('default'), 'default');
+  assert.equal(logic.normalizeSkin('unknown-skin'), 'default');
+  assert.equal(logic.normalizeSkin(null), 'default');
+  assert.equal(logic.normalizeSkin(undefined), 'default');
+  assert.equal(logic.skinMeta('winter').name, '冬天');
+  assert.equal(logic.skinMeta('goat').name, '羊年');
+  assert.equal(logic.skinMeta('nope').id, 'default');
+});
+
 test('相对时间与截止描述', () => {
   assert.equal(logic.dateLabel('2026-12-19', '2026-12-19'), '今天');
   assert.equal(logic.dateLabel('2026-12-20', '2026-12-19'), '明天');

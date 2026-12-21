@@ -7,6 +7,7 @@
   <title>小满待办</title>
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/note.css">
+  <link rel="stylesheet" href="styles/skins.css">
 </head>
 <body class="page-note">
   <div class="window-frame">
@@ -21,6 +22,9 @@
           </div>
         </div>
         <div class="head-actions">
+          <button type="button" id="btn-skin" class="head-btn" title="换皮肤" aria-label="换皮肤">
+            <span data-icon="palette" data-size="15"></span>
+          </button>
           <button type="button" id="btn-calendar" class="head-pill" title="打开日历">
             <span data-icon="calendar" data-size="14"></span>日历
           </button>
@@ -102,6 +106,8 @@
           <span class="privacy-note">数据只保存在这台电脑上</span>
         </div>
       </footer>
+
+      <div id="skin-pop" class="skin-pop" role="dialog" aria-label="选择皮肤" hidden></div>
     </div>
   </div>
 

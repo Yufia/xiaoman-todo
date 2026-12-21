@@ -104,7 +104,8 @@ function buildFixture(nowMs) {
       petPosition: null,
       noteBounds: null,
       calendarBounds: null,
-      petGreeted: true
+      petGreeted: true,
+      activeSkin: 'default'
     },
     meta: { createdAt: iso(nowMs), seeded: false, e2e: true }
   };
@@ -183,6 +184,28 @@ async function main() {
 
   const { note, pet } = await grabWindows(app);
   if (!note || !pet) throw new Error(`窗口未就绪：note=${Boolean(note)} pet=${Boolean(pet)}`);
+
+  // 悬停桌宠工具条上的按钮：重新取坐标并等待进入可交互状态，避免过渡动画导致的点击落空
+  const hoverTool = async (act) => {
+    for (let i = 0; i < 16; i += 1) {
+      const box = await pet.locator(`#toolbar [data-act="${act}"]`).boundingBox().catch(() => null);
+      if (box) {
+        await pet.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await sleep(140);
+        const ready = await pet.evaluate(() => document.querySelector('#stage').classList.contains('is-interactive'));
+        if (ready) { await sleep(180); return true; }
+      }
+    }
+    return false;
+  };
+  const clickTool = async (act) => {
+    const ok = await hoverTool(act);
+    if (!ok) throw new Error(`工具条按钮不可交互：${act}`);
+    const box = await pet.locator(`#toolbar [data-act="${act}"]`).boundingBox();
+    await pet.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await sleep(130);
+    await pet.click(`#toolbar [data-act="${act}"]`);
+  };
   await waitFor(() => pet.evaluate(() => document.readyState === 'complete' && Boolean(document.querySelector('#pet-wrap'))), 10000, '桌宠页面就绪');
   console.log(`launch -> windows ready in ${Date.now() - startedAt}ms`);
   await pet.screenshot({ path: path.join(outDir, 'pet_idle.png'), omitBackground: true });
@@ -241,9 +264,7 @@ async function main() {
   // -------------------------------------------------------------------------
   // 2. 悬浮工具条：鼠标靠近桌宠右侧才出现，可点击
   // -------------------------------------------------------------------------
-  const qb = await pet.locator('#btn-quiet').boundingBox();
-  await pet.mouse.move(qb.x + qb.width / 2, qb.y + qb.height / 2);
-  await sleep(380);
+  const hoveredToolbar = await hoverTool('quiet');
   const hover = await petSnapshot(pet);
   check('鼠标移到工具条区域时工具条显现并变为可交互', hover.interactive === true && hover.toolbarOpacity > 0.9, `interactive=${hover.interactive} opacity=${hover.toolbarOpacity}`);
   await pet.screenshot({ path: path.join(outDir, 'pet_toolbar.png'), omitBackground: true });
@@ -275,8 +296,7 @@ async function main() {
   check('安静期间桌宠不会弹出提醒气泡', quietNow.card !== 'reminder' && quietNow.alert === false && quietNow.quiet === true, `card=${quietNow.card}`);
 
   // 恢复提醒
-  await pet.mouse.move(qb.x + qb.width / 2, qb.y + qb.height / 2);
-  await sleep(260);
+  await hoverTool('quiet');
   await pet.click('#btn-quiet');
   await sleep(500);
   const restored = await petSnapshot(pet);
@@ -292,12 +312,7 @@ async function main() {
   // -------------------------------------------------------------------------
   // 4. 工具条：隐藏桌宠、重新显示、打开便签与日历
   // -------------------------------------------------------------------------
-  await pet.mouse.move(qb.x + qb.width / 2, qb.y + qb.height / 2);
-  await sleep(260);
-  const hideBox = await pet.locator('[data-act="hide"]').boundingBox();
-  await pet.mouse.move(hideBox.x + hideBox.width / 2, hideBox.y + hideBox.height / 2);
-  await sleep(200);
-  await pet.click('[data-act="hide"]');
+  await clickTool('hide');
   await sleep(420);
   const petVisAfterHide = await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => /pet\.html/.test(x.webContents.getURL()));
@@ -319,14 +334,10 @@ async function main() {
   // 隐藏便签，再用桌宠工具条把它叫出来
   await note.evaluate(() => window.xiaoman.hideWindow('note'));
   await sleep(350);
-  await pet.mouse.move(qb.x + qb.width / 2, qb.y + qb.height / 2);
-  await sleep(280);
+  await hoverTool('quiet');
   const actSnap = await petSnapshot(pet);
   check('重新显示后工具条仍可唤出', actSnap.interactive === true, `opacity=${actSnap.toolbarOpacity}`);
-  const noteBtn = await pet.locator('[data-act="note"]').boundingBox();
-  await pet.mouse.move(noteBtn.x + noteBtn.width / 2, noteBtn.y + noteBtn.height / 2);
-  await sleep(160);
-  await pet.click('[data-act="note"]');
+  await clickTool('note');
   await sleep(450);
   const noteVis = await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => /note\.html/.test(x.webContents.getURL()));
@@ -334,10 +345,7 @@ async function main() {
   });
   check('桌宠工具条可以重新打开便签', noteVis === true);
 
-  const calBtn = await pet.locator('[data-act="calendar"]').boundingBox();
-  await pet.mouse.move(calBtn.x + calBtn.width / 2, calBtn.y + calBtn.height / 2);
-  await sleep(160);
-  await pet.click('[data-act="calendar"]');
+  await clickTool('calendar');
   let cal = null;
   for (let i = 0; i < 30 && !cal; i += 1) {
     await sleep(250);
@@ -356,6 +364,77 @@ async function main() {
     await cal.screenshot({ path: path.join(outDir, 'calendar_today.png'), omitBackground: true });
   }
 
+  // -------------------------------------------------------------------------
+  // 4.5 皮肤：便签弹层、桌宠面板、三窗口同步与持久化
+  // -------------------------------------------------------------------------
+  await note.click('#btn-skin');
+  await sleep(350);
+  const popOpen = await note.evaluate(() => {
+    const p = document.querySelector('#skin-pop');
+    return {
+      open: !p.hidden,
+      count: p.querySelectorAll('[data-skin-opt]').length,
+      current: p.querySelector('.skin-opt.is-active') ? p.querySelector('.skin-opt.is-active').dataset.skinOpt : null
+    };
+  });
+  check('便签右上角可打开皮肤弹层（4 款皮肤）', popOpen.open && popOpen.count === 4 && popOpen.current === 'default', popOpen);
+  await note.screenshot({ path: path.join(outDir, 'note_skin_pop.png'), omitBackground: true });
+  await note.click('#skin-pop [data-skin-opt="spring"]');
+  await sleep(600);
+  const springState = await note.evaluate(async () => {
+    const s = await window.xiaoman.getState();
+    return { active: document.body.dataset.skin, setting: s.settings.activeSkin };
+  });
+  check('选择春节皮肤后便签立即换肤并写入设置', springState.active === 'spring' && springState.setting === 'spring', springState);
+  await note.keyboard.press('Escape');
+  await sleep(250);
+  const popClosed = await note.evaluate(() => document.querySelector('#skin-pop').hidden);
+  check('Esc 可关闭皮肤弹层', popClosed === true);
+
+  for (const skin of ['winter', 'goat']) {
+    await pet.evaluate((id) => window.xiaoman.setSkin(id), skin);
+    await sleep(650);
+    const sync = {
+      note: await note.evaluate(() => document.body.dataset.skin),
+      pet: await pet.evaluate(() => document.body.dataset.skin),
+      cal: cal ? await cal.evaluate(() => document.body.dataset.skin) : null
+    };
+    check(`切换「${skin}」后便签 / 日历 / 桌宠三窗口同步换肤`, sync.note === skin && sync.pet === skin && sync.cal === skin, sync);
+    await note.screenshot({ path: path.join(outDir, `note_skin_${skin}.png`), omitBackground: true });
+    await pet.screenshot({ path: path.join(outDir, `pet_skin_${skin}.png`), omitBackground: true });
+  }
+
+  await clickTool('skin');
+  await sleep(400);
+  const skinPanel = await pet.evaluate(() => {
+    const p = document.querySelector('#skin-panel');
+    const r = p.getBoundingClientRect();
+    return {
+      open: !p.hidden,
+      count: p.querySelectorAll('[data-skin-opt]').length,
+      active: p.querySelector('.skin-opt.is-active') ? p.querySelector('.skin-opt.is-active').dataset.skinOpt : null,
+      inView: r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight
+    };
+  });
+  check('桌宠工具条可打开皮肤面板并在窗口内完整显示', skinPanel.open && skinPanel.count === 4 && skinPanel.active === 'goat' && skinPanel.inView, skinPanel);
+  await pet.screenshot({ path: path.join(outDir, 'pet_skin_panel.png'), omitBackground: true });
+  const winterOpt = await pet.locator('#skin-strip [data-skin-opt="winter"]').boundingBox();
+  await pet.mouse.move(winterOpt.x + winterOpt.width / 2, winterOpt.y + winterOpt.height / 2);
+  await sleep(150);
+  await pet.click('#skin-strip [data-skin-opt="winter"]');
+  await sleep(650);
+  const afterStrip = await pet.evaluate(() => ({
+    skin: document.body.dataset.skin,
+    active: document.querySelector('#skin-strip .skin-opt.is-active') ? document.querySelector('#skin-strip .skin-opt.is-active').dataset.skinOpt : null
+  }));
+  check('桌宠面板里点选冬天立即生效', afterStrip.skin === 'winter' && afterStrip.active === 'winter', afterStrip);
+  await pet.screenshot({ path: path.join(outDir, 'pet_skin_winter_panel.png'), omitBackground: true });
+  await pet.click('#skin-panel-close');
+  await sleep(350);
+  const panelClosed = await pet.evaluate(() => document.querySelector('#skin-panel').hidden);
+  check('皮肤面板可关闭', panelClosed === true);
+  await pet.evaluate(() => window.xiaoman.setSkin('winter'));
+
   // 关闭前把便签滚动到顶部拍一张收尾图
   await note.evaluate(() => { const l = document.querySelector('#pending-list'); if (l) l.scrollTop = 0; });
   await sleep(300);
@@ -373,6 +452,7 @@ async function main() {
   check('退出后数据已落盘：稍后提醒的时间仍在未来', Date.parse(savedQuote.remindAt) > Date.now() + 8 * 60000, savedQuote.remindAt);
   check('退出后数据已落盘：安静期间跳过的提醒不会重复触发', Boolean(savedById('e2e-desk').lastNotifiedAt) && savedById('e2e-desk').completed === false);
   check('退出后设置已落盘：安静模式已解除、桌宠可见', saved.settings.quietUntil === null && saved.settings.petVisible === true, saved.settings.quietUntil);
+  check('退出后设置已落盘：皮肤保持为冬天', saved.settings.activeSkin === 'winter', saved.settings.activeSkin);
 
   // -------------------------------------------------------------------------
   // 6. 重新启动：界面从磁盘恢复
@@ -392,6 +472,11 @@ async function main() {
   check('重启后已完成的待办留在已完成区', reopen.done.includes('把周报发给组长') && reopen.done.includes('喝够八杯水'), reopen.done);
   const recal = second.pet ? await petSnapshot(second.pet) : null;
   check('重启后桌宠正常出现且没有误报提醒', Boolean(second.pet) && recal && recal.card !== 'reminder' && recal.quiet === false, recal && recal.card);
+  const restartSkin = {
+    note: await second.note.evaluate(() => document.body.dataset.skin),
+    pet: second.pet ? await second.pet.evaluate(() => document.body.dataset.skin) : null
+  };
+  check('重启后皮肤从磁盘恢复为冬天', restartSkin.note === 'winter' && restartSkin.pet === 'winter', restartSkin);
   if (second.pet) await second.pet.screenshot({ path: path.join(outDir, 'pet_restart.png'), omitBackground: true });
   await second.note.screenshot({ path: path.join(outDir, 'note_restart.png'), omitBackground: true });
   await app2.close();
