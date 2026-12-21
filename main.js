@@ -33,6 +33,7 @@ const TRAY_SKIN_FILES = {
 
 const NOTE_DEFAULT = { width: 412, height: 664 };
 const CAL_DEFAULT = { width: 948, height: 708 };
+const BEHAVIOR_DEFAULT = { width: 660, height: 760 };
 const PET_W = 360;
 const PET_H = 344;
 const QUIET_MINUTES = 30;
@@ -72,17 +73,22 @@ const DEFAULT_SETTINGS = {
   sound: true,
   quietUntil: null,
   petPosition: null,
+  behaviorBounds: null,
   noteBounds: null,
   calendarBounds: null,
   petGreeted: false,
-  activeSkin: 'default'
+  activeSkin: 'default',
+  petBehaviors: logic.normalizeBehaviors(logic.DEFAULT_PET_BEHAVIORS)
 };
 
 let store = null;
 let noteWin = null;
 let calWin = null;
 let petWin = null;
+let behWin = null;
 let tray = null;
+let petMove = null;
+let lastProgrammaticAt = 0;
 let isQuitting = false;
 let saveTimer = null;
 let boundsTimer = null;
@@ -202,7 +208,10 @@ function freshStore(nowMs) {
   return {
     version: 1,
     tasks: seedTasks(nowMs),
-    settings: { ...DEFAULT_SETTINGS },
+    settings: {
+      ...DEFAULT_SETTINGS,
+      petBehaviors: logic.normalizeBehaviors(DEFAULT_SETTINGS.petBehaviors)
+    },
     meta: { createdAt: iso(nowMs), seeded: true }
   };
 }
@@ -255,6 +264,9 @@ function loadStore() {
       }
       if (settings.quietUntil && Number.isNaN(Date.parse(settings.quietUntil))) settings.quietUntil = null;
       settings.activeSkin = logic.normalizeSkin(settings.activeSkin);
+      settings.petBehaviors = logic.normalizeBehaviors(
+        parsed.settings && typeof parsed.settings === 'object' ? parsed.settings.petBehaviors : undefined
+      );
       store = {
         version: 1,
         tasks,
@@ -348,6 +360,18 @@ function defaultCalendarBounds() {
   };
 }
 
+function defaultBehaviorBounds() {
+  const wa = workArea();
+  const width = Math.min(BEHAVIOR_DEFAULT.width, Math.max(600, wa.width - 40));
+  const height = Math.min(BEHAVIOR_DEFAULT.height, Math.max(640, wa.height - 40));
+  return {
+    x: Math.round(wa.x + (wa.width - width) / 2),
+    y: Math.round(wa.y + (wa.height - height) / 2),
+    width,
+    height
+  };
+}
+
 function defaultPetPosition() {
   const wa = workArea();
   return {
@@ -394,11 +418,12 @@ function hardenWindow(win) {
 
 function captureBounds(which) {
   if (!store) return;
-  const win = which === 'note' ? noteWin : which === 'calendar' ? calWin : null;
+  const win = which === 'note' ? noteWin : which === 'calendar' ? calWin : which === 'behaviors' ? behWin : null;
   if (!win || win.isDestroyed() || !win.isVisible()) return;
   const b = win.getBounds();
   if (which === 'note') store.settings.noteBounds = b;
-  else store.settings.calendarBounds = b;
+  else if (which === 'calendar') store.settings.calendarBounds = b;
+  else if (which === 'behaviors') store.settings.behaviorBounds = b;
 }
 
 function scheduleBoundsSave(which) {
@@ -527,6 +552,65 @@ function openCalendar() {
   win.focus();
 }
 
+function createBehaviorsWindow() {
+  if (behWin && !behWin.isDestroyed()) return behWin;
+  const bounds = resolveWindowBounds(store.settings.behaviorBounds, defaultBehaviorBounds(), 600, 620);
+  behWin = new BrowserWindow({
+    ...bounds,
+    minWidth: 600,
+    minHeight: 620,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    show: false,
+    resizable: true,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    hasShadow: false,
+    title: '桌宠动作 · 小满待办',
+    icon: ICON_PNG,
+    webPreferences: {
+      preload: PRELOAD,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      spellcheck: false,
+      backgroundThrottling: false
+    }
+  });
+  hardenWindow(behWin);
+  behWin.setAlwaysOnTop(Boolean(store.settings.noteAlwaysOnTop), 'floating');
+  behWin.loadFile(path.join(RENDERER_DIR, 'behaviors.html'));
+  behWin.once('ready-to-show', () => {
+    if (behWin && !behWin.isDestroyed()) {
+      behWin.show();
+      behWin.focus();
+    }
+  });
+  behWin.on('move', () => scheduleBoundsSave('behaviors'));
+  behWin.on('resize', () => scheduleBoundsSave('behaviors'));
+  behWin.on('close', (event) => {
+    captureBounds('behaviors');
+    if (!isQuitting) {
+      event.preventDefault();
+      behWin.hide();
+    }
+  });
+  behWin.on('closed', () => {
+    behWin = null;
+  });
+  return behWin;
+}
+
+function showBehaviors() {
+  const win = createBehaviorsWindow();
+  if (win.isMinimized()) win.restore();
+  if (!win.isVisible()) win.show();
+  win.focus();
+  return win;
+}
+
 function createPetWindow() {
   if (petWin && !petWin.isDestroyed()) return petWin;
   const firstRunGreeting = !store.settings.petGreeted;
@@ -576,6 +660,10 @@ function createPetWindow() {
     const [x, y] = petWin.getPosition();
     store.settings.petPosition = { x, y };
     scheduleSave();
+    if (petMove) return;
+    if (Date.now() - lastProgrammaticAt < 280) return;
+    // 用户手动拖动结束：通知桌宠暂停一会儿自动动作
+    sendTo(petWin, 'pet:user-moved', { x, y });
   });
   petWin.on('close', (event) => {
     if (!isQuitting) {
@@ -584,6 +672,8 @@ function createPetWindow() {
     }
   });
   petWin.on('closed', () => {
+    stopPetMove('closed');
+    petMove = null;
     petWin = null;
   });
 
@@ -609,6 +699,7 @@ function setPetVisible(visible) {
       sendTo(win, 'pet:shown', null);
     }
   } else if (petWin && !petWin.isDestroyed()) {
+    stopPetMove('hidden');
     petWin.hide();
   }
   scheduleSave();
@@ -632,6 +723,7 @@ function rebuildTrayMenu() {
       checked: Boolean(store.settings.petVisible),
       click: (item) => setPetVisible(item.checked)
     },
+    { label: '桌宠动作…', click: () => showBehaviors() },
     {
       label: '皮肤',
       submenu: logic.SKINS.map((skin) => ({
@@ -996,6 +1088,171 @@ function setLaunchAtLogin(enabled) {
 }
 
 // ---------------------------------------------------------------------------
+// 桌宠动作：行为方案、预览与窗口移动
+// ---------------------------------------------------------------------------
+
+function setPetBehaviors(raw) {
+  store.settings.petBehaviors = logic.normalizeBehaviors(raw);
+  scheduleSave();
+  broadcast();
+  return { ok: true, behaviors: store.settings.petBehaviors, state: publicState() };
+}
+
+function previewPetStep(rawStep) {
+  if (!store || !store.settings.petVisible || !petWin || petWin.isDestroyed()) {
+    return { ok: false, reason: 'hidden' };
+  }
+  if (logic.isQuietActive(store.settings)) return { ok: false, reason: 'quiet' };
+  const step = logic.normalizeBehaviorStep(rawStep, 0);
+  const payload = { step };
+  if (rawStep && Array.isArray(rawStep.enabledPool)) payload.enabled = rawStep.enabledPool;
+  sendTo(petWin, 'pet:play-step', payload);
+  return { ok: true, step };
+}
+
+function petSpotsFor(wa) {
+  const margin = 8;
+  return {
+    tl: { x: Math.round(wa.x + margin), y: Math.round(wa.y + margin) },
+    tr: { x: Math.round(wa.x + wa.width - PET_W - margin), y: Math.round(wa.y + margin) },
+    bl: { x: Math.round(wa.x + margin), y: Math.round(wa.y + wa.height - PET_H - margin) },
+    br: { x: Math.round(wa.x + wa.width - PET_W - margin), y: Math.round(wa.y + wa.height - PET_H - margin) },
+    center: { x: Math.round(wa.x + (wa.width - PET_W) / 2), y: Math.round(wa.y + (wa.height - PET_H) / 2) }
+  };
+}
+
+function getPetMoveInfo() {
+  const hasWin = petWin && !petWin.isDestroyed();
+  const bounds = hasWin ? petWin.getBounds() : { ...defaultPetPosition(), width: PET_W, height: PET_H };
+  const wa = screen.getDisplayMatching({ x: bounds.x, y: bounds.y, width: PET_W, height: PET_H }).workArea;
+  return {
+    bounds: { x: bounds.x, y: bounds.y, width: PET_W, height: PET_H },
+    workArea: { x: wa.x, y: wa.y, width: wa.width, height: wa.height },
+    spots: petSpotsFor(wa),
+    petSize: { width: PET_W, height: PET_H }
+  };
+}
+
+function stopPetMove(reason) {
+  const move = petMove;
+  if (!move) return false;
+  petMove = null;
+  if (move.timer) clearInterval(move.timer);
+  let x = move.lastSet.x;
+  let y = move.lastSet.y;
+  if (petWin && !petWin.isDestroyed()) {
+    const pos = petWin.getPosition();
+    x = pos[0];
+    y = pos[1];
+  }
+  if (store) {
+    store.settings.petPosition = { x, y };
+    scheduleSave();
+  }
+  move.resolve({ ok: true, cancelled: true, reason: reason || 'stop', x, y });
+  return true;
+}
+
+function movePetTo(payload) {
+  if (!petWin || petWin.isDestroyed() || !petWin.isVisible()) {
+    return Promise.resolve({ ok: false, error: 'no-pet', cancelled: true });
+  }
+  stopPetMove('replaced');
+  const bounds = petWin.getBounds();
+  const wa = screen.getDisplayMatching(bounds).workArea;
+  const spots = petSpotsFor(wa);
+  const p = payload && typeof payload === 'object' ? payload : {};
+  let target = null;
+  if (typeof p.spot === 'string' && spots[p.spot]) {
+    target = { ...spots[p.spot] };
+  } else if (Number.isFinite(Number(p.dx)) || Number.isFinite(Number(p.dy))) {
+    target = {
+      x: bounds.x + (Number.isFinite(Number(p.dx)) ? Number(p.dx) : 0),
+      y: bounds.y + (Number.isFinite(Number(p.dy)) ? Number(p.dy) : 0)
+    };
+  } else if (Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y))) {
+    target = { x: Number(p.x), y: Number(p.y) };
+  }
+  if (!target) return Promise.resolve({ ok: false, error: 'bad-target', cancelled: true });
+
+  target.x = Math.round(Math.min(Math.max(wa.x, target.x), Math.max(wa.x, wa.x + wa.width - PET_W)));
+  target.y = Math.round(Math.min(Math.max(wa.y, target.y), Math.max(wa.y, wa.y + wa.height - PET_H)));
+
+  const fromX = bounds.x;
+  const fromY = bounds.y;
+  const dist = Math.hypot(target.x - fromX, target.y - fromY);
+  if (dist < 1.5) {
+    store.settings.petPosition = { x: fromX, y: fromY };
+    scheduleSave();
+    return Promise.resolve({ ok: true, cancelled: false, x: fromX, y: fromY, distance: 0 });
+  }
+  const wantedDur = Number(p.durationMs);
+  const duration = Number.isFinite(wantedDur)
+    ? Math.min(15000, Math.max(160, Math.round(wantedDur)))
+    : Math.min(6500, Math.max(650, Math.round(dist / 0.32)));
+
+  return new Promise((resolve) => {
+    const startedAt = Date.now();
+    const maxFrameStep = (dist / duration) * 16 * 2 + 4;
+    const dragThreshold = Math.max(38, maxFrameStep * 2.5 + 14);
+    const move = {
+      resolve,
+      timer: null,
+      lastSet: { x: fromX, y: fromY },
+      fromX,
+      fromY,
+      duration,
+      target,
+      dragThreshold
+    };
+    petMove = move;
+    move.timer = setInterval(() => {
+      if (petMove !== move) return;
+      if (!petWin || petWin.isDestroyed() || !petWin.isVisible()) {
+        clearInterval(move.timer);
+        if (petMove === move) petMove = null;
+        resolve({ ok: false, error: 'window-gone', cancelled: true, x: move.lastSet.x, y: move.lastSet.y });
+        return;
+      }
+      const cur = petWin.getPosition();
+      if (
+        Math.abs(cur[0] - move.lastSet.x) > dragThreshold ||
+        Math.abs(cur[1] - move.lastSet.y) > dragThreshold
+      ) {
+        clearInterval(move.timer);
+        if (petMove === move) petMove = null;
+        const nx = cur[0];
+        const ny = cur[1];
+        store.settings.petPosition = { x: nx, y: ny };
+        scheduleSave();
+        lastProgrammaticAt = Date.now();
+        sendTo(petWin, 'pet:user-moved', { x: nx, y: ny });
+        resolve({ ok: true, cancelled: true, reason: 'drag', x: nx, y: ny });
+        return;
+      }
+      const t = Math.min(1, (Date.now() - startedAt) / duration);
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const nx = Math.round(fromX + (target.x - fromX) * eased);
+      const ny = Math.round(fromY + (target.y - fromY) * eased);
+      if (nx !== move.lastSet.x || ny !== move.lastSet.y) {
+        move.lastSet = { x: nx, y: ny };
+        lastProgrammaticAt = Date.now();
+        petWin.setPosition(nx, ny, false);
+      }
+      if (t >= 1) {
+        clearInterval(move.timer);
+        if (petMove === move) petMove = null;
+        lastProgrammaticAt = Date.now();
+        petWin.setPosition(target.x, target.y, false);
+        store.settings.petPosition = { x: target.x, y: target.y };
+        scheduleSave();
+        resolve({ ok: true, cancelled: false, x: target.x, y: target.y });
+      }
+    }, 16);
+  });
+}
+
+// ---------------------------------------------------------------------------
 // IPC 注册
 // ---------------------------------------------------------------------------
 
@@ -1018,6 +1275,10 @@ function registerIpc() {
     openCalendar();
     return { ok: true };
   });
+  ipcMain.handle('window:open-behaviors', () => {
+    showBehaviors();
+    return { ok: true };
+  });
   ipcMain.handle('window:hide', (_e, which) => {
     if (which === 'note' && noteWin && !noteWin.isDestroyed()) {
       captureBounds('note');
@@ -1025,6 +1286,9 @@ function registerIpc() {
     } else if (which === 'calendar' && calWin && !calWin.isDestroyed()) {
       captureBounds('calendar');
       calWin.hide();
+    } else if (which === 'behaviors' && behWin && !behWin.isDestroyed()) {
+      captureBounds('behaviors');
+      behWin.hide();
     }
     scheduleSave();
     return { ok: true };
@@ -1051,12 +1315,19 @@ function registerIpc() {
   });
   ipcMain.handle('settings:set-skin', (_e, value) => setSkin(value));
   ipcMain.handle('settings:set-launch', (_e, value) => setLaunchAtLogin(value));
+  ipcMain.handle('settings:set-behaviors', (_e, value) => setPetBehaviors(value));
 
   ipcMain.handle('pet:set-visible', (_e, value) => {
     setPetVisible(value);
     return { ok: true, state: publicState() };
   });
   ipcMain.handle('pet:quiet', (_e, minutes) => setQuiet(minutes));
+  ipcMain.handle('pet:preview-step', (_e, step) => previewPetStep(step));
+  ipcMain.handle('pet:move-to', (_e, payload) => movePetTo(payload || {}));
+  ipcMain.handle('pet:move-info', () => getPetMoveInfo());
+  ipcMain.on('pet:move-stop', () => {
+    stopPetMove('renderer');
+  });
   ipcMain.on('pet:set-ignore', (_e, ignore) => {
     if (!petWin || petWin.isDestroyed() || !petWin.isVisible()) return;
     try {
@@ -1099,6 +1370,11 @@ if (!gotLock) {
     isQuitting = true;
     captureBounds('note');
     captureBounds('calendar');
+    captureBounds('behaviors');
+    if (petMove) {
+      clearInterval(petMove.timer);
+      petMove = null;
+    }
     if (petWin && !petWin.isDestroyed() && petWin.isVisible()) {
       const [x, y] = petWin.getPosition();
       store.settings.petPosition = { x, y };

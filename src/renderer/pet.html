@@ -30,12 +30,38 @@
     <div id="toolbar" class="toolbar no-drag" aria-label="桌宠快捷操作">
       <button type="button" class="tool-btn" data-act="note" title="打开便签" aria-label="打开便签"><span data-icon="note" data-size="16"></span></button>
       <button type="button" class="tool-btn" data-act="calendar" title="打开日历" aria-label="打开日历"><span data-icon="calendar" data-size="16"></span></button>
+      <button type="button" class="tool-btn" id="btn-behaviors" data-act="behaviors" title="桌宠动作" aria-label="桌宠动作"><span data-icon="sparkle" data-size="15"></span></button>
       <button type="button" class="tool-btn" id="btn-skin" data-act="skin" title="换皮肤" aria-label="换皮肤"><span data-icon="palette" data-size="16"></span></button>
       <button type="button" class="tool-btn" id="btn-quiet" data-act="quiet" title="安静 30 分钟" aria-label="安静 30 分钟"><span data-icon="moon" data-size="15"></span></button>
       <button type="button" class="tool-btn" data-act="hide" title="隐藏桌宠（可在托盘或便签里找回）" aria-label="隐藏桌宠"><span data-icon="eyeOff" data-size="16"></span></button>
     </div>
 
+    <div id="props" class="prop-layer" aria-hidden="true">
+      <svg class="prop prop-yarn" viewBox="0 0 64 64">
+        <ellipse cx="32" cy="57" rx="18" ry="4" fill="rgba(80, 60, 35, .14)"/>
+        <circle cx="32" cy="34" r="20" fill="#F0AE7E" stroke="#C67C50" stroke-width="2.4"/>
+        <path d="M14 28 C24 20 40 22 50 32 M16 40 C26 32 42 34 48 42 M22 50 C28 38 38 28 46 24 M20 22 C28 32 34 44 36 54" fill="none" stroke="#D68F62" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M50 44 C58 46 58 54 52 56 C48 57 46 53 49 51" fill="none" stroke="#C67C50" stroke-width="2.2" stroke-linecap="round"/>
+        <ellipse cx="25" cy="24" rx="5" ry="3" fill="#FFE0C4" opacity=".65"/>
+      </svg>
+      <svg class="prop prop-bird" viewBox="0 0 76 60">
+        <g class="bird-body">
+          <path class="bird-tail" d="M12 34 L0 26 L4 38 L0 46 Z" fill="#7DA3B8" stroke="#4F7388" stroke-width="2" stroke-linejoin="round"/>
+          <ellipse cx="36" cy="34" rx="22" ry="14" fill="#A9C9DA" stroke="#4F7388" stroke-width="2.2"/>
+          <circle cx="52" cy="27" r="11" fill="#BBD9E8" stroke="#4F7388" stroke-width="2.2"/>
+          <circle cx="56" cy="25" r="2.1" fill="#263238"/><circle cx="56.7" cy="24.3" r=".7" fill="#FFFFFF"/>
+          <path d="M62 27 L72 30 L62 32 Z" fill="#F2B45C" stroke="#B97F2F" stroke-width="1.6" stroke-linejoin="round"/>
+          <path class="bird-wing" d="M26 32 C30 14 48 10 50 24 C42 30 34 34 26 32 Z" fill="#D7EAF3" stroke="#4F7388" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M32 41 C38 44 46 44 52 40" fill="none" stroke="#7DA3B8" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
+      </svg>
+      <svg class="prop prop-spark spark-1" viewBox="0 0 24 24"><path d="M12 2l2.2 7.3L21.5 12l-7.3 2.7L12 22l-2.2-7.3L2.5 12l7.3-2.7Z" fill="currentColor"/></svg>
+      <svg class="prop prop-spark spark-2" viewBox="0 0 24 24"><path d="M12 2l2.2 7.3L21.5 12l-7.3 2.7L12 22l-2.2-7.3L2.5 12l7.3-2.7Z" fill="currentColor"/></svg>
+      <svg class="prop prop-spark spark-3" viewBox="0 0 24 24"><path d="M12 2l2.2 7.3L21.5 12l-7.3 2.7L12 22l-2.2-7.3L2.5 12l7.3-2.7Z" fill="currentColor"/></svg>
+    </div>
+
     <div id="pet-wrap" class="pet-wrap drag" title="按住我可以拖动位置">
+      <div id="pet-actor" class="pet-actor">
       <svg class="pet-svg" viewBox="0 0 200 196" role="img" aria-label="桌宠满满，一只头顶小芽的奶油色小猫">
         <defs>
           <linearGradient id="petBody" x1="0" y1="0" x2="0" y2="1">
@@ -225,6 +251,7 @@
         <path class="goat-nose" d="M93.5 85.2 C95 82.6 105 82.6 106.5 85.2 C106 88.4 103 90.4 100 90.8 C97 90.4 94 88.4 93.5 85.2 Z" fill="#E0A896" stroke="#B9806E" stroke-width="1.7" stroke-linejoin="round"/>
         <ellipse class="goat-nose-hl" cx="97.6" cy="85.2" rx="1.8" ry="1.05" fill="#F7D2C4" opacity=".9"/>
       </svg>
+      </div>
     </div>
 
     <div class="zzz" aria-hidden="true"><span>z</span><span>z</span><span>z</span></div>

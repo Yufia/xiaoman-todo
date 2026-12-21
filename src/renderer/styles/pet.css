@@ -431,3 +431,307 @@
   18% { opacity: 1; }
   100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), var(--dy)) scale(var(--sc)) rotate(var(--rot)); }
 }
+
+/* ---------------------------------------------------------------------------
+   第三版 · 桌宠动作（站立 / 跳跃 / 嬉闹 / 捕鸟 / 区域走动 / 跨屏漫游）
+   --------------------------------------------------------------------------- */
+
+.pet-actor {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 92%;
+  transition: transform 0.22s ease;
+}
+
+.pet-wrap.face-left .pet-actor {
+  transform: scaleX(-1);
+}
+
+/* 道具层：毛线球、小鸟、星星 */
+.prop-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.prop {
+  position: absolute;
+  display: none;
+  overflow: visible;
+}
+
+.prop-yarn {
+  left: 232px;
+  bottom: 10px;
+  width: 54px;
+  height: 54px;
+  transform-origin: 50% 92%;
+}
+
+.prop-bird {
+  left: 150px;
+  top: 150px;
+  width: 66px;
+  height: 52px;
+  opacity: 0;
+}
+
+.prop-spark {
+  width: 16px;
+  height: 16px;
+  color: #e9b45b;
+  opacity: 0;
+}
+
+.spark-1 { left: 110px; top: 178px; }
+.spark-2 { left: 246px; top: 170px; width: 14px; height: 14px; color: #e98c72; }
+.spark-3 { left: 134px; top: 142px; width: 12px; height: 12px; color: #8bb89f; }
+
+/* 站立：轻轻摇晃 */
+.pet-stage.act-standing .pet-actor {
+  animation: act-stand-sway 4.4s ease-in-out infinite;
+}
+
+@keyframes act-stand-sway {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  35% { transform: rotate(1.4deg) translateY(-1px); }
+  70% { transform: rotate(-1.2deg) translateY(0); }
+}
+
+.pet-stage.act-standing .arm-l { animation: stand-arm-l 4.4s ease-in-out infinite; }
+.pet-stage.act-standing .arm-r { animation: stand-arm-r 4.4s ease-in-out infinite; }
+
+@keyframes stand-arm-l {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(5deg); }
+}
+
+@keyframes stand-arm-r {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-5deg); }
+}
+
+/* 跳跃：蓄力—腾空—落地，星星四散 */
+.pet-stage.act-jumping .pet-actor {
+  animation: act-jump 0.62s cubic-bezier(0.34, 0.75, 0.4, 1) infinite;
+}
+
+@keyframes act-jump {
+  0%, 100% { transform: translateY(0) scale(1.03, 0.95); }
+  12% { transform: translateY(2px) scale(1.07, 0.9); }
+  45% { transform: translateY(-32px) scale(0.95, 1.06) rotate(-2deg); }
+  62% { transform: translateY(-17px) scale(0.99, 1.01) rotate(1.5deg); }
+  82% { transform: translateY(0) scale(1.05, 0.93); }
+}
+
+.pet-stage.act-jumping .pet-svg .pet-shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: shadow-jump 0.62s cubic-bezier(0.34, 0.75, 0.4, 1) infinite;
+}
+
+@keyframes shadow-jump {
+  0%, 100% { transform: scaleX(1.04); opacity: 0.9; }
+  45% { transform: scaleX(0.64); opacity: 0.38; }
+}
+
+.pet-stage.act-jumping .arm-l {
+  animation: arm-cheer-l 0.62s ease-in-out infinite alternate;
+}
+
+.pet-stage.act-jumping .arm-r {
+  animation: arm-cheer-r 0.62s ease-in-out infinite alternate;
+}
+
+@keyframes arm-cheer-l {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-46deg) translateY(-4px); }
+}
+
+@keyframes arm-cheer-r {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(46deg) translateY(-4px); }
+}
+
+.pet-stage.act-jumping .tail { animation-duration: 0.46s; }
+
+.pet-stage.act-jumping .prop-spark {
+  display: block;
+  animation: spark-pop 0.62s ease-out infinite;
+}
+
+.pet-stage.act-jumping .spark-2 { animation-delay: 0.16s; }
+.pet-stage.act-jumping .spark-3 { animation-delay: 0.3s; }
+
+@keyframes spark-pop {
+  0% { opacity: 0; transform: translateY(8px) scale(0.4) rotate(0deg); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-18px) scale(1.1) rotate(40deg); }
+}
+
+/* 嬉闹：拍毛线球、扭来扭去 */
+.pet-stage.act-playing .pet-actor {
+  animation: act-play 0.78s ease-in-out infinite alternate;
+}
+
+@keyframes act-play {
+  0% { transform: rotate(-4deg) translate(-2px, 0); }
+  100% { transform: rotate(5deg) translate(7px, -5px); }
+}
+
+.pet-stage.act-playing .arm-r {
+  animation: play-swat 0.39s ease-in-out infinite alternate;
+}
+
+.pet-stage.act-playing .arm-l {
+  animation: play-balance 0.78s ease-in-out infinite alternate;
+}
+
+@keyframes play-swat {
+  from { transform: rotate(6deg); }
+  to { transform: rotate(38deg) translateY(-3px); }
+}
+
+@keyframes play-balance {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-14deg); }
+}
+
+.pet-stage.act-playing .tail { animation-duration: 0.5s; }
+
+.pet-stage.act-playing .prop-yarn {
+  display: block;
+  animation: yarn-bounce 0.78s ease-in-out infinite alternate;
+}
+
+@keyframes yarn-bounce {
+  0% { transform: translate(-14px, 0) rotate(-20deg) scale(1.03, 0.95); }
+  50% { transform: translate(2px, -12px) rotate(0deg) scale(0.98, 1.02); }
+  100% { transform: translate(20px, 0) rotate(34deg) scale(1.03, 0.95); }
+}
+
+/* 捕鸟：小鸟掠过，满满蹲低、跃起扑过去 */
+.pet-stage.act-bird .pet-actor {
+  animation: act-pounce 4.4s ease-in-out infinite;
+}
+
+@keyframes act-pounce {
+  0%, 16%, 78%, 100% { transform: translateY(0) scale(1, 1) rotate(0deg); }
+  26% { transform: translateY(5px) scale(1.07, 0.9) rotate(-2deg); }
+  36% { transform: translateY(-30px) scale(0.95, 1.06) rotate(4deg); }
+  46% { transform: translateY(-24px) scale(0.97, 1.03) rotate(-3deg); }
+  56% { transform: translateY(-6px) scale(1.03, 0.97) rotate(2deg); }
+  64% { transform: translateY(0) scale(1.05, 0.94) rotate(0deg); }
+  72% { transform: translateY(0) scale(1, 1); }
+}
+
+.pet-stage.act-bird .arm-l { animation: bird-reach-l 4.4s ease-in-out infinite; }
+.pet-stage.act-bird .arm-r { animation: bird-reach-r 4.4s ease-in-out infinite; }
+
+@keyframes bird-reach-l {
+  0%, 16%, 80%, 100% { transform: rotate(0deg); }
+  26% { transform: rotate(14deg); }
+  40% { transform: rotate(-44deg) translateY(-4px); }
+  52% { transform: rotate(-34deg) translateY(-3px); }
+  64% { transform: rotate(0deg); }
+}
+
+@keyframes bird-reach-r {
+  0%, 16%, 80%, 100% { transform: rotate(0deg); }
+  26% { transform: rotate(-14deg); }
+  40% { transform: rotate(44deg) translateY(-4px); }
+  52% { transform: rotate(34deg) translateY(-3px); }
+  64% { transform: rotate(0deg); }
+}
+
+.pet-stage.act-bird .tail { animation-duration: 1.1s; }
+
+.pet-stage.act-bird .prop-bird {
+  display: block;
+  animation: bird-flight 4.4s linear infinite;
+}
+
+@keyframes bird-flight {
+  0% { transform: translate(-150px, 38px) rotate(-6deg); opacity: 0; }
+  7% { opacity: 1; }
+  22% { transform: translate(-22px, 6px) rotate(3deg); }
+  36% { transform: translate(62px, -24px) rotate(-4deg); }
+  48% { transform: translate(108px, 2px) rotate(5deg); }
+  62% { transform: translate(72px, 40px) rotate(-2deg); }
+  76% { transform: translate(-10px, 22px) rotate(4deg); }
+  92% { opacity: 1; }
+  100% { transform: translate(-170px, -16px) rotate(-8deg); opacity: 0; }
+}
+
+.pet-stage.act-bird .bird-wing {
+  transform-box: fill-box;
+  transform-origin: 10% 85%;
+  animation: bird-wing-flap 0.22s ease-in-out infinite alternate;
+}
+
+@keyframes bird-wing-flap {
+  from { transform: rotate(-16deg) scaleY(1); }
+  to { transform: rotate(18deg) scaleY(0.82); }
+}
+
+/* 走动 / 漫游：小碎步 + 摆手 + 摇尾巴（朝向翻转由 .face-left 负责） */
+.pet-stage.act-walking .pet-wrap {
+  animation: walk-bob 0.38s ease-in-out infinite alternate;
+}
+
+@keyframes walk-bob {
+  from { transform: translateY(0) rotate(-1.6deg); }
+  to { transform: translateY(-3px) rotate(1.6deg); }
+}
+
+.pet-stage.act-walking .arm-l {
+  animation: walk-arm-l 0.38s ease-in-out infinite alternate;
+}
+
+.pet-stage.act-walking .arm-r {
+  animation: walk-arm-r 0.38s ease-in-out infinite alternate;
+}
+
+@keyframes walk-arm-l {
+  from { transform: rotate(12deg); }
+  to { transform: rotate(-14deg); }
+}
+
+@keyframes walk-arm-r {
+  from { transform: rotate(-12deg); }
+  to { transform: rotate(14deg); }
+}
+
+.pet-stage.act-walking .foot:nth-child(1) {
+  animation: walk-foot-a 0.38s ease-in-out infinite alternate;
+}
+
+.pet-stage.act-walking .foot:nth-child(2) {
+  animation: walk-foot-b 0.38s ease-in-out infinite alternate;
+}
+
+@keyframes walk-foot-a {
+  from { transform: translateY(0); }
+  to { transform: translateY(-2.6px) translateX(1.5px); }
+}
+
+@keyframes walk-foot-b {
+  from { transform: translateY(-2.6px) translateX(-1.5px); }
+  to { transform: translateY(0); }
+}
+
+.pet-stage.act-walking .tail { animation-duration: 0.8s; }
+
+/* 提醒 / 安静时，停止动作姿态并隐藏道具 */
+.pet-stage.is-quiet .pet-actor,
+.pet-stage.is-alert .pet-actor,
+.pet-stage.is-quiet .pet-wrap,
+.pet-stage.is-alert .pet-wrap {
+  animation: none !important;
+}
+
+.pet-stage.is-quiet .prop-layer,
+.pet-stage.is-alert .prop-layer {
+  display: none;
+}

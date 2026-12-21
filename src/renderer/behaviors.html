@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>桌宠动作 · 小满待办</title>
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/behaviors.css">
+  <link rel="stylesheet" href="styles/skins.css">
+</head>
+<body class="page-behaviors">
+  <div class="window-frame">
+    <div class="beh-shell shell">
+      <header class="beh-head drag">
+        <div class="brand">
+          <div class="brand-mark" data-icon="sparkle" data-size="18"></div>
+          <div class="brand-text">
+            <div class="brand-title">桌宠动作</div>
+            <div class="brand-sub">让满满按你编排的方式陪着你</div>
+          </div>
+        </div>
+        <div class="head-actions">
+          <button type="button" id="btn-run-first" class="head-pill" title="立即执行方案中第一个启用的环节">
+            <span data-icon="play" data-size="12"></span>现在执行
+          </button>
+          <button type="button" id="btn-close" class="head-btn" title="收起到系统托盘" aria-label="收起到系统托盘">
+            <span data-icon="x" data-size="15"></span>
+          </button>
+        </div>
+      </header>
+
+      <div class="beh-body">
+        <section class="beh-card beh-auto">
+          <div class="auto-top">
+            <div class="auto-copy">
+              <h2 class="beh-sec-title">自动轮换</h2>
+              <p class="beh-sec-hint">开启后，满满会按下面的「我的方案」逐个环节循环表演；到点提醒、安静模式或你拖动她时会自动让路。</p>
+            </div>
+            <label class="switch" title="自动轮换开关">
+              <input type="checkbox" id="chk-auto" aria-label="自动轮换">
+              <span class="switch-track"></span>
+            </label>
+          </div>
+          <div class="auto-bottom">
+            <label class="inline-field" for="sel-interval">
+              <span>每轮间隔</span>
+              <select id="sel-interval" class="select select-sm"></select>
+            </label>
+            <span id="auto-status" class="auto-status"></span>
+          </div>
+        </section>
+
+        <section class="beh-section">
+          <div class="sec-head">
+            <h2 class="beh-sec-title">动作库</h2>
+            <span class="sec-hint">勾选的动作会加入「任意动作」的随机池；点「试一下」立刻让满满做给你看</span>
+          </div>
+          <div id="action-grid" class="action-grid"></div>
+        </section>
+
+        <section class="beh-section">
+          <div class="sec-head">
+            <h2 class="beh-sec-title">我的方案</h2>
+            <span class="sec-hint">自由叠加：任意 / 某个 / 两个动作 / 走到某角落 / 巡游各角落，按顺序循环</span>
+          </div>
+          <div id="step-list" class="step-list"></div>
+          <div class="add-bar">
+            <span class="add-label">添加环节</span>
+            <div id="add-buttons" class="add-buttons"></div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="beh-foot">
+        <span id="dirty-hint" class="dirty-hint">修改后点「保存并应用」才生效</span>
+        <div class="foot-actions">
+          <button type="button" id="btn-reset" class="btn btn-ghost btn-sm">恢复默认</button>
+          <button type="button" id="btn-save" class="btn btn-primary btn-sm">保存并应用</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div id="toast-host" class="toast-host"></div>
+
+  <script src="common.js"></script>
+  <script src="behaviors.js"></script>
+</body>
+</html>

@@ -298,6 +298,62 @@ test('皮肤列表与规范化', () => {
   assert.equal(logic.skinMeta('nope').id, 'default');
 });
 
+test('桌宠动作库与行为方案规范化', () => {
+  assert.deepEqual(logic.PET_ACTIONS.map((a) => a.id), ['standing', 'jumping', 'playing', 'bird', 'wandering', 'roaming']);
+  assert.deepEqual(logic.PET_SPOTS.map((s) => s.id), ['tl', 'tr', 'bl', 'br', 'center']);
+  assert.deepEqual(logic.PET_STEP_MODES.map((m) => m.id), ['random', 'single', 'pair', 'spot', 'tour']);
+
+  const def = logic.normalizeBehaviors(undefined);
+  assert.equal(def.auto, true);
+  assert.equal(def.intervalSec, 15);
+  assert.equal(def.steps.length, 1);
+  assert.equal(def.steps[0].mode, 'random');
+  assert.equal(def.enabled.includes('roaming'), false);
+
+  const custom = logic.normalizeBehaviors({
+    auto: false,
+    intervalSec: 999,
+    enabled: ['jumping', 'jumping', 'nope', 'bird', 'roaming'],
+    steps: [
+      { id: 'a', mode: 'single', action: 'jumping', seconds: 0.2 },
+      { id: 'b', mode: 'pair', action: 'playing', actionB: 'bird', seconds: 99 },
+      { id: 'c', mode: 'spot', action: 'wandering', spot: 'nowhere', seconds: 7.6 },
+      { id: 'd', mode: 'tour', action: 'roaming', spot: 'tl', seconds: 3 },
+      { id: 'e', mode: 'weird', action: 'xx', seconds: 'x' },
+      { id: 'a', mode: 'single', action: 'standing' }
+    ]
+  });
+  assert.equal(custom.auto, false);
+  assert.equal(custom.intervalSec, 180);
+  assert.deepEqual(custom.enabled, ['jumping', 'bird', 'roaming']);
+  assert.equal(custom.steps.length, 6);
+  assert.equal(custom.steps[0].seconds, 2);
+  assert.equal(custom.steps[1].seconds, 30);
+  assert.equal(custom.steps[2].spot, 'br');
+  assert.equal(custom.steps[2].seconds, 8);
+  assert.equal(custom.steps[3].mode, 'tour');
+  assert.equal(custom.steps[4].mode, 'random');
+  assert.equal(custom.steps[4].action, 'jumping');
+  assert.equal(custom.steps[4].seconds, 4);
+  assert.notEqual(custom.steps[5].id, 'a');
+
+  const step = logic.normalizeBehaviorStep({ id: '', mode: 'spot', action: 'jumping', spot: 'tl', seconds: 6 }, 2);
+  assert.equal(step.id, 'step-3');
+  assert.equal(step.spot, 'tl');
+  assert.equal(step.action, 'jumping');
+
+  assert.equal(logic.describeBehaviorStep({ mode: 'random', seconds: 5 }), '任意动作（随机 · 5 秒）');
+  assert.equal(logic.describeBehaviorStep({ mode: 'single', action: 'jumping', seconds: 4 }), '跳跃 · 4 秒');
+  assert.equal(logic.describeBehaviorStep({ mode: 'pair', action: 'jumping', actionB: 'playing', seconds: 4 }), '跳跃 → 嬉闹（各 4 秒）');
+  assert.equal(logic.describeBehaviorStep({ mode: 'spot', action: 'wandering', spot: 'tl', seconds: 6 }), '以「区域走动」走到左上角（6 秒）');
+  assert.equal(logic.describeBehaviorStep({ mode: 'tour', action: 'roaming', seconds: 3 }), '以「跨屏漫游」巡游各个角落（每处 3 秒）');
+
+  assert.equal(logic.pickRandomAction(['jumping', 'bird'], 'jumping', () => 0), 'bird');
+  assert.equal(logic.pickRandomAction(['jumping'], 'jumping', () => 0), 'jumping');
+  assert.equal(logic.pickRandomAction([], null, () => 0), 'standing');
+  assert.ok(logic.PET_ACTION_IDS.includes(logic.pickRandomAction([], null, () => 0.999)));
+});
+
 test('相对时间与截止描述', () => {
   assert.equal(logic.dateLabel('2026-12-19', '2026-12-19'), '今天');
   assert.equal(logic.dateLabel('2026-12-20', '2026-12-19'), '明天');

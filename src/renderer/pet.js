@@ -182,6 +182,257 @@
   }
 
   // ---------------------------------------------------------------------------
+  // 第三版：桌宠动作与自动轮换
+  // ---------------------------------------------------------------------------
+  const ACT_VISUAL_CLASSES = ['act-standing', 'act-jumping', 'act-playing', 'act-bird', 'act-walking'];
+  let currentRun = null;
+  let autoTimer = null;
+  let autoCursor = 0;
+  let lastRandomAction = null;
+  let behaviorsKey = '';
+
+  function getBehaviorsNow() {
+    return L.normalizeBehaviors(state && state.settings ? state.settings.petBehaviors : undefined);
+  }
+
+  function clearAutoTimer() {
+    if (autoTimer) {
+      clearTimeout(autoTimer);
+      autoTimer = null;
+    }
+  }
+
+  function clearActionVisual() {
+    ACT_VISUAL_CLASSES.forEach((cls) => stage.classList.remove(cls));
+    stage.dataset.action = 'idle';
+    petWrap.classList.remove('face-left');
+  }
+
+  function applyActionVisual(actionId, visual) {
+    ACT_VISUAL_CLASSES.forEach((cls) => stage.classList.remove(cls));
+    stage.dataset.action = actionId;
+    stage.classList.add(`act-${visual}`);
+  }
+
+  function makeRun(meta) {
+    const run = { aborted: false, timers: new Set(), moving: false, dragPaused: false, meta: meta || {} };
+    currentRun = run;
+    return run;
+  }
+
+  function waitRun(run, ms) {
+    return new Promise((resolve) => {
+      if (!run || run.aborted) {
+        resolve(false);
+        return;
+      }
+      const timer = setTimeout(() => {
+        run.timers.delete(timer);
+        resolve(!run.aborted);
+      }, ms);
+      run.timers.add(timer);
+    });
+  }
+
+  function stopRunMotion(run) {
+    if (!run) return;
+    run.aborted = true;
+    for (const timer of run.timers) clearTimeout(timer);
+    run.timers.clear();
+    if (run.moving) {
+      run.moving = false;
+      try { api.petMoveStop(); } catch (_) { /* ignore */ }
+    }
+  }
+
+  function interruptAction() {
+    clearAutoTimer();
+    const run = currentRun;
+    currentRun = null;
+    if (run) stopRunMotion(run);
+    clearActionVisual();
+    return Boolean(run);
+  }
+
+  async function moveRun(run, payload) {
+    if (run.aborted) return { cancelled: true };
+    run.moving = true;
+    let res;
+    try {
+      res = await api.petMoveTo(payload);
+    } catch (_) {
+      res = { ok: false, cancelled: true, reason: 'error' };
+    }
+    run.moving = false;
+    if (run.aborted) return { cancelled: true };
+    if (res && res.cancelled && res.reason === 'drag') run.dragPaused = true;
+    return res || { ok: true };
+  }
+
+  async function travelTo(run, actionId, spot, dwellSec, speed) {
+    if (run.aborted) return false;
+    const info = await api.getPetMoveInfo().catch(() => null);
+    if (!info) return false;
+    const target = info.spots && info.spots[spot];
+    if (!target) return false;
+    const cur = info.bounds;
+    const dx = target.x - cur.x;
+    if (Math.abs(dx) > 2) petWrap.classList.toggle('face-left', dx < 0);
+    const visual = actionId === 'standing' || actionId === 'wandering' || actionId === 'roaming' ? 'walking' : actionId;
+    applyActionVisual(actionId, visual);
+    const dist = Math.abs(dx) + Math.abs(target.y - cur.y);
+    const moveMs = Math.min(3600, Math.max(650, Math.round(dist / (speed || 0.34))));
+    const res = await moveRun(run, { spot, durationMs: moveMs });
+    if (run.aborted) return false;
+    if (res && res.cancelled) return false;
+    applyActionVisual(actionId, visual === 'walking' ? 'standing' : visual);
+    const totalMs = Math.max(1200, Math.round((Number(dwellSec) || 3) * 1000));
+    return waitRun(run, Math.max(400, totalMs - moveMs));
+  }
+
+  async function performWandering(run, seconds) {
+    const info = await api.getPetMoveInfo().catch(() => null);
+    if (!info) return;
+    const base = info.bounds;
+    const start = Date.now();
+    const limit = Math.max(2000, Math.round((Number(seconds) || 5) * 1000));
+    const offsets = [-72, 144, -72];
+    let idx = 0;
+    while (!run.aborted && Date.now() - start < limit) {
+      const dx = offsets[idx % offsets.length];
+      idx += 1;
+      petWrap.classList.toggle('face-left', dx < 0);
+      applyActionVisual('wandering', 'walking');
+      const res = await moveRun(run, { dx, durationMs: 820 });
+      if (run.aborted || (res && res.cancelled)) return;
+      applyActionVisual('wandering', 'standing');
+      if (!(await waitRun(run, 200))) return;
+    }
+    if (run.aborted) return;
+    const now = await api.getPetMoveInfo().catch(() => null);
+    if (!now) return;
+    if (Math.abs(now.bounds.x - base.x) + Math.abs(now.bounds.y - base.y) > 2) {
+      petWrap.classList.toggle('face-left', base.x < now.bounds.x);
+      applyActionVisual('wandering', 'walking');
+      await moveRun(run, { dx: base.x - now.bounds.x, dy: base.y - now.bounds.y, durationMs: 760 });
+    }
+  }
+
+  function tourOrder(bounds, spots) {
+    const corners = ['tl', 'tr', 'br', 'bl'];
+    let best = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < corners.length; i += 1) {
+      const s = spots[corners[i]];
+      if (!s) continue;
+      const d = Math.abs(s.x - bounds.x) + Math.abs(s.y - bounds.y);
+      if (d < bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    }
+    return corners.slice(best).concat(corners.slice(0, best)).concat(['center']);
+  }
+
+  async function performTour(run, actionId, dwellSec, speed) {
+    const info = await api.getPetMoveInfo().catch(() => null);
+    if (!info) return;
+    const order = tourOrder(info.bounds, info.spots || {});
+    for (const spot of order) {
+      if (run.aborted) return;
+      const ok = await travelTo(run, actionId, spot, dwellSec, speed);
+      if (!ok || run.aborted) return;
+    }
+  }
+
+  async function performAction(run, actionId, seconds) {
+    if (run.aborted) return;
+    if (actionId === 'wandering') {
+      await performWandering(run, seconds);
+      return;
+    }
+    if (actionId === 'roaming') {
+      await performTour(run, 'roaming', 0.9, 0.38);
+      return;
+    }
+    applyActionVisual(actionId, actionId);
+    const ms = Math.max(1200, Math.round((Number(seconds) || 4) * 1000));
+    await waitRun(run, ms);
+  }
+
+  async function executeStep(rawStep, behaviors, meta) {
+    const step = L.normalizeBehaviorStep(rawStep, 0);
+    const run = makeRun(meta);
+    try {
+      if (step.mode === 'random') {
+        const action = L.pickRandomAction(behaviors.enabled, lastRandomAction);
+        lastRandomAction = action;
+        await performAction(run, action, step.seconds);
+      } else if (step.mode === 'single') {
+        await performAction(run, step.action, step.seconds);
+      } else if (step.mode === 'pair') {
+        await performAction(run, step.action, step.seconds);
+        if (!run.aborted) await performAction(run, step.actionB, step.seconds);
+      } else if (step.mode === 'spot') {
+        await travelTo(run, step.action, step.spot, step.seconds, 0.34);
+      } else if (step.mode === 'tour') {
+        await performTour(run, step.action, step.seconds, 0.34);
+      }
+    } finally {
+      if (currentRun === run) {
+        currentRun = null;
+        clearActionVisual();
+      }
+    }
+    return run;
+  }
+
+  function canAutoRun() {
+    if (!state || quietActive || currentReminder || document.hidden) return false;
+    const behaviors = getBehaviorsNow();
+    return behaviors.auto && behaviors.steps.some((item) => item.enabled !== false);
+  }
+
+  function scheduleAuto(delayMs) {
+    clearAutoTimer();
+    if (!canAutoRun()) return;
+    const behaviors = getBehaviorsNow();
+    const delay = delayMs != null ? delayMs : behaviors.intervalSec * 1000;
+    autoTimer = setTimeout(() => {
+      autoTimer = null;
+      runAutoCycle();
+    }, Math.max(500, delay));
+  }
+
+  async function runAutoCycle() {
+    if (!canAutoRun() || currentRun) return;
+    const behaviors = getBehaviorsNow();
+    const steps = behaviors.steps.filter((item) => item.enabled !== false);
+    if (!steps.length) return;
+    if (autoCursor >= steps.length) autoCursor = 0;
+    const step = steps[autoCursor];
+    autoCursor = (autoCursor + 1) % steps.length;
+    const run = await executeStep(step, behaviors, { source: 'auto' });
+    if (!state || quietActive || currentReminder || document.hidden) return;
+    const latest = getBehaviorsNow();
+    if (run && run.dragPaused) scheduleAuto(Math.max(12000, latest.intervalSec * 1000));
+    else scheduleAuto();
+  }
+
+  async function previewStep(rawStep, poolOverride) {
+    if (quietActive || currentReminder) return;
+    const step = L.normalizeBehaviorStep(rawStep, 0);
+    let behaviors = getBehaviorsNow();
+    if (Array.isArray(poolOverride)) behaviors = L.normalizeBehaviors({ ...behaviors, enabled: poolOverride });
+    interruptAction();
+    const run = await executeStep(step, behaviors, { source: 'preview' });
+    if (!state || quietActive || currentReminder || document.hidden) return;
+    const latest = getBehaviorsNow();
+    if (run && run.dragPaused) scheduleAuto(Math.max(12000, latest.intervalSec * 1000));
+    else scheduleAuto(Math.max(1600, latest.intervalSec * 1000));
+  }
+
+  // ---------------------------------------------------------------------------
   // 提醒队列与音效
   // ---------------------------------------------------------------------------
   function playChime() {
@@ -241,12 +492,16 @@
   function processQueue() {
     if (quietActive || currentReminder) return;
     const next = reminderQueue.shift();
-    if (!next) return;
+    if (!next) {
+      scheduleAuto(1600);
+      return;
+    }
     closeSkinPanel();
     clearNextTimer();
     clearSpeechTimer();
     currentReminder = next;
     bubbleMode = 'reminder';
+    interruptAction();
     stage.classList.add('is-alert');
     renderReminderBubble(next);
     showBubble();
@@ -317,6 +572,7 @@
 
     if (quietActive) {
       if (!wasQuiet) {
+        interruptAction();
         closeSkinPanel();
         clearSpeechTimer();
         clearNextTimer();
@@ -335,6 +591,19 @@
 
     if (wasQuiet && !firstState) {
       showSpeech('休息好啦，我们继续吧～', 2800);
+      scheduleAuto(2400);
+    }
+
+    const behaviors = getBehaviorsNow();
+    const nextBehKey = JSON.stringify(behaviors);
+    if (nextBehKey !== behaviorsKey) {
+      const hadKey = behaviorsKey !== '';
+      behaviorsKey = nextBehKey;
+      autoCursor = 0;
+      if (hadKey) {
+        if (currentRun && currentRun.meta && currentRun.meta.source === 'auto') interruptAction();
+        if (!currentRun && !quietActive && !currentReminder && !document.hidden) scheduleAuto(1500);
+      }
     }
 
     if (currentReminder) {
@@ -380,6 +649,7 @@
       try {
         if (act === 'note') await api.openNote();
         else if (act === 'calendar') await api.openCalendar();
+        else if (act === 'behaviors') await api.openBehaviors();
         else if (act === 'skin') {
           if (skinPanel.hidden) openSkinPanel();
           else closeSkinPanel();
@@ -387,6 +657,7 @@
           if (quietActive) await api.clearQuiet();
           else await api.quiet(30);
         } else if (act === 'hide') {
+          interruptAction();
           await api.setPetVisible(false);
         }
       } catch (_) { /* ignore */ }
@@ -414,6 +685,19 @@
 
     api.onState(applyState);
     api.onReminder(enqueueReminder);
+    api.onPlayStep((payload) => {
+      const step = payload && payload.step ? payload.step : payload;
+      const pool = payload && Array.isArray(payload.enabled) ? payload.enabled : null;
+      previewStep(step, pool);
+    });
+    api.onUserMoved(() => {
+      interruptAction();
+      scheduleAuto(12000);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) interruptAction();
+      else scheduleAuto(2400);
+    });
 
     api.onPetShown(() => {
       // 主进程重新显示桌宠时会恢复点击穿透，这里同步本地状态
@@ -421,6 +705,7 @@
       stage.classList.remove('is-interactive');
       closeSkinPanel();
       if (!quietActive) showSpeech('我回来啦～', 2000);
+      scheduleAuto(2600);
     });
   }
 
@@ -436,11 +721,13 @@
     }
     if (!quietActive && bubbleMode === 'none' && !currentReminder && reminderQueue.length === 0) {
       if (firstRun) {
-        showSpeech('嗨，我是满满！把鼠标放到我身上，可以打开便签和日历；到点我会来提醒你哦。', 7200);
+        showSpeech('嗨，我是满满！把鼠标放到我身上，可以打开便签、日历和我的动作设置；到点我会来提醒你哦。', 7200);
       } else {
         showSpeech(loaded ? '我来啦～今天也一起把小事做好吧。' : '嗨，我是满满～', 4200);
       }
     }
+    clearActionVisual();
+    scheduleAuto(firstRun ? 9500 : 6800);
   }
 
   init();

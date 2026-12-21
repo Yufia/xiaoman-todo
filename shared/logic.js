@@ -41,6 +41,166 @@ function skinMeta(id) {
   return SKINS.find((skin) => skin.id === normalizeSkin(id));
 }
 
+/**
+ * 桌宠动作与自定义行为方案（第三版）
+ * 动作库与选择模式是纯数据；动画在 pet.css / pet.js 实现，窗口移动在主进程实现。
+ */
+const PET_ACTIONS = [
+  { id: 'standing', name: '站立', hint: '安静地站着，轻轻呼吸眨眼' },
+  { id: 'jumping', name: '跳跃', hint: '原地开心地蹦蹦跳跳' },
+  { id: 'playing', name: '嬉闹', hint: '扑毛线球、追着尾巴打转' },
+  { id: 'bird', name: '捕鸟', hint: '蹲低身子，跃起扑小鸟' },
+  { id: 'wandering', name: '区域走动', hint: '在附近小范围来回散步' },
+  { id: 'roaming', name: '跨屏漫游', hint: '走到屏幕的各个角落' }
+];
+const PET_ACTION_IDS = PET_ACTIONS.map((item) => item.id);
+
+const PET_SPOTS = [
+  { id: 'tl', name: '左上角' },
+  { id: 'tr', name: '右上角' },
+  { id: 'bl', name: '左下角' },
+  { id: 'br', name: '右下角' },
+  { id: 'center', name: '屏幕中央' }
+];
+const PET_SPOT_IDS = PET_SPOTS.map((item) => item.id);
+
+const PET_STEP_MODES = [
+  { id: 'random', name: '任意动作', hint: '从勾选的动作里随机挑一个' },
+  { id: 'single', name: '某一个动作', hint: '只做一个指定动作' },
+  { id: 'pair', name: '两个动作', hint: '先做一个，紧接着做另一个' },
+  { id: 'spot', name: '动作 → 角落', hint: '用这个动作走到指定角落' },
+  { id: 'tour', name: '动作 → 巡游', hint: '用这个动作走遍各个角落' }
+];
+const PET_STEP_MODE_IDS = PET_STEP_MODES.map((item) => item.id);
+const PET_MAX_STEPS = 12;
+// 默认随机池只放原地动作，避免一启动就满屏跑；区域走动 / 跨屏漫游可在动作库里勾选或单独加环节
+const PET_DEFAULT_ENABLED_ACTIONS = ['standing', 'jumping', 'playing', 'bird'];
+
+const DEFAULT_PET_BEHAVIORS = {
+  auto: true,
+  intervalSec: 15,
+  enabled: PET_DEFAULT_ENABLED_ACTIONS.slice(),
+  steps: [
+    {
+      id: 'seed-random',
+      mode: 'random',
+      action: 'jumping',
+      actionB: 'playing',
+      spot: 'br',
+      seconds: 5,
+      enabled: true
+    }
+  ]
+};
+
+function normalizeActionId(id, fallback) {
+  return PET_ACTION_IDS.includes(id) ? id : fallback;
+}
+
+function normalizeSpotId(id, fallback) {
+  return PET_SPOT_IDS.includes(id) ? id : fallback;
+}
+
+function petActionName(id) {
+  const hit = PET_ACTIONS.find((item) => item.id === id);
+  return hit ? hit.name : '站立';
+}
+
+function petSpotName(id) {
+  const hit = PET_SPOTS.find((item) => item.id === id);
+  return hit ? hit.name : '右下角';
+}
+
+function normalizeBehaviorStep(raw, index) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const mode = PET_STEP_MODE_IDS.includes(src.mode) ? src.mode : 'random';
+  const secondsNum = Number(src.seconds);
+  const seconds = Number.isFinite(secondsNum) ? Math.round(Math.min(30, Math.max(2, secondsNum))) : 4;
+  const rawId = typeof src.id === 'string' ? src.id.trim().slice(0, 40) : '';
+  return {
+    id: rawId || `step-${(Number(index) || 0) + 1}`,
+    mode,
+    action: normalizeActionId(src.action, 'jumping'),
+    actionB: normalizeActionId(src.actionB, 'playing'),
+    spot: normalizeSpotId(src.spot, 'br'),
+    seconds,
+    enabled: src.enabled !== false
+  };
+}
+
+function normalizeBehaviors(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const intervalNum = Number(src.intervalSec);
+  const intervalSec = Number.isFinite(intervalNum)
+    ? Math.round(Math.min(180, Math.max(5, intervalNum)))
+    : DEFAULT_PET_BEHAVIORS.intervalSec;
+
+  let enabled = [];
+  if (Array.isArray(src.enabled)) {
+    for (const id of src.enabled) {
+      if (PET_ACTION_IDS.includes(id) && !enabled.includes(id)) enabled.push(id);
+    }
+  } else if (src.enabled === undefined) {
+    enabled = PET_DEFAULT_ENABLED_ACTIONS.slice();
+  }
+
+  let steps;
+  if (Array.isArray(src.steps)) {
+    steps = src.steps.slice(0, PET_MAX_STEPS).map((item, idx) => normalizeBehaviorStep(item, idx));
+  } else if (src.steps === undefined) {
+    steps = DEFAULT_PET_BEHAVIORS.steps.map((item, idx) => normalizeBehaviorStep(item, idx));
+  } else {
+    steps = [];
+  }
+
+  const seen = new Set();
+  steps = steps.map((step, idx) => {
+    let id = step.id;
+    if (seen.has(id)) id = `${id}-${idx + 1}`;
+    seen.add(id);
+    return { ...step, id };
+  });
+
+  return {
+    auto: src.auto !== false,
+    intervalSec,
+    enabled,
+    steps
+  };
+}
+
+function describeBehaviorStep(raw) {
+  const step = normalizeBehaviorStep(raw, 0);
+  const nameA = petActionName(step.action);
+  if (step.mode === 'random') return `任意动作（随机 · ${step.seconds} 秒）`;
+  if (step.mode === 'single') return `${nameA} · ${step.seconds} 秒`;
+  if (step.mode === 'pair') return `${nameA} → ${petActionName(step.actionB)}（各 ${step.seconds} 秒）`;
+  if (step.mode === 'spot') return `以「${nameA}」走到${petSpotName(step.spot)}（${step.seconds} 秒）`;
+  return `以「${nameA}」巡游各个角落（每处 ${step.seconds} 秒）`;
+}
+
+function pickRandomAction(pool, previous, rand) {
+  const seen = new Set();
+  const list = [];
+  if (Array.isArray(pool)) {
+    for (const id of pool) {
+      if (PET_ACTION_IDS.includes(id) && !seen.has(id)) {
+        seen.add(id);
+        list.push(id);
+      }
+    }
+  }
+  const base = list.length ? list : PET_ACTION_IDS.slice();
+  let choices = base;
+  if (previous && base.length > 1) {
+    const filtered = base.filter((id) => id !== previous);
+    if (filtered.length) choices = filtered;
+  }
+  const raw = typeof rand === 'function' ? Number(rand()) : Math.random();
+  const value = Number.isFinite(raw) ? Math.max(0, Math.min(0.999999, raw)) : 0;
+  return choices[Math.floor(value * choices.length)];
+}
+
 const TIMED_OFFSETS = {
   at: 0,
   '5m': 5,
@@ -470,6 +630,22 @@ module.exports = {
   SKINS,
   normalizeSkin,
   skinMeta,
+  PET_ACTIONS,
+  PET_ACTION_IDS,
+  PET_SPOTS,
+  PET_SPOT_IDS,
+  PET_STEP_MODES,
+  PET_STEP_MODE_IDS,
+  PET_MAX_STEPS,
+  PET_DEFAULT_ENABLED_ACTIONS,
+  DEFAULT_PET_BEHAVIORS,
+  normalizeActionId,
+  normalizeBehaviorStep,
+  normalizeBehaviors,
+  describeBehaviorStep,
+  petActionName,
+  petSpotName,
+  pickRandomAction,
   TIMED_OFFSETS,
   TIMED_REMIND_OPTIONS,
   DATE_REMIND_OPTIONS,

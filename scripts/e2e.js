@@ -3,7 +3,8 @@
 /**
  * 小满待办 · 端到端走查
  * 覆盖：桌宠到点提醒（队列、完成、稍后 10 分钟）、悬浮工具条、安静 30 分钟与恢复、
- * 隐藏/重新显示桌宠、工具条打开便签/日历、数据持久化与重启恢复。
+ * 隐藏/重新显示桌宠、工具条打开便签/日历、皮肤切换、第三版桌宠动作（动作库、方案编排、
+ * 两个动作、任意池、走到角落、自动轮换、安静/拖动中断）、数据持久化与重启恢复。
  *
  * 运行：npm run test:e2e
  */
@@ -105,7 +106,15 @@ function buildFixture(nowMs) {
       noteBounds: null,
       calendarBounds: null,
       petGreeted: true,
-      activeSkin: 'default'
+      activeSkin: 'default',
+      petBehaviors: {
+        auto: false,
+        intervalSec: 5,
+        enabled: ['standing', 'jumping', 'playing', 'bird'],
+        steps: [
+          { id: 'e2e-step-jump', mode: 'single', action: 'jumping', actionB: 'playing', spot: 'tl', seconds: 3, enabled: true }
+        ]
+      }
     },
     meta: { createdAt: iso(nowMs), seeded: false, e2e: true }
   };
@@ -435,6 +444,220 @@ async function main() {
   check('皮肤面板可关闭', panelClosed === true);
   await pet.evaluate(() => window.xiaoman.setSkin('winter'));
 
+  // -------------------------------------------------------------------------
+  // 4.6 第三版：桌宠动作设置（动作库 / 任意与组合 / 走到角落 / 自动轮换 / 中断）
+  // -------------------------------------------------------------------------
+  await clickTool('behaviors');
+  let beh = null;
+  for (let i = 0; i < 30 && !beh; i += 1) {
+    await sleep(200);
+    beh = app.windows().find((p) => /behaviors\.html/.test(p.url()));
+  }
+  check('桌宠工具条可打开动作设置窗口', Boolean(beh));
+  if (beh) {
+    await sleep(700);
+    const behUi = await beh.evaluate(() => {
+      const body = document.querySelector('.beh-body');
+      return {
+        skin: document.body.dataset.skin,
+        actions: document.querySelectorAll('.action-card').length,
+        enabled: [...document.querySelectorAll('.action-card.is-on')].map((x) => x.dataset.actionCard),
+        steps: document.querySelectorAll('.step-card').length,
+        addModes: [...document.querySelectorAll('.add-chip')].map((x) => x.dataset.addMode),
+        auto: document.querySelector('#chk-auto').checked,
+        summary: document.querySelector('.step-summary') ? document.querySelector('.step-summary').textContent : null,
+        noOverflowX: body.scrollWidth <= body.clientWidth + 1
+      };
+    });
+    check('动作设置：6 个动作、5 种添加模式、默认读取方案并同步皮肤', behUi.actions === 6 && behUi.addModes.join(',') === 'random,single,pair,spot,tour' && behUi.steps === 1 && behUi.summary === '跳跃 · 3 秒' && behUi.auto === false && behUi.skin === 'winter' && behUi.noOverflowX, behUi);
+
+    // 动作库「试一下」跳跃
+    await beh.click('[data-try-action="jumping"]');
+    const jumpAct = await waitFor(async () => {
+      const v = await pet.evaluate(() => ({ action: document.querySelector('#stage').dataset.action, cls: document.querySelector('#stage').className }));
+      return v.action === 'jumping' && v.cls.includes('act-jumping') ? v : null;
+    }, 4000, '试一下跳跃');
+    check('动作库「试一下」立即让满满原地跳跃', jumpAct.action === 'jumping' && jumpAct.cls.includes('act-jumping'), jumpAct);
+    await sleep(650);
+    await pet.screenshot({ path: path.join(outDir, 'pet_action_jumping.png'), omitBackground: true });
+
+    // 面板「试一下」嬉闹（毛线球出现）
+    await beh.click('[data-try-action="playing"]');
+    const playAct = await waitFor(async () => {
+      const v = await pet.evaluate(() => ({
+        action: document.querySelector('#stage').dataset.action,
+        yarn: getComputedStyle(document.querySelector('.prop-yarn')).display
+      }));
+      return v.action === 'playing' && v.yarn !== 'none' ? v : null;
+    }, 4000, '试一下嬉闹');
+    check('试一下「嬉闹」：动作切换并出现毛线球道具', playAct.action === 'playing' && playAct.yarn === 'block', playAct);
+    await sleep(650);
+    await pet.screenshot({ path: path.join(outDir, 'pet_action_playing.png'), omitBackground: true });
+
+    // 试一下「捕鸟」
+    await beh.click('[data-try-action="bird"]');
+    const birdAct = await waitFor(async () => {
+      const v = await pet.evaluate(() => ({
+        action: document.querySelector('#stage').dataset.action,
+        bird: getComputedStyle(document.querySelector('.prop-bird')).display
+      }));
+      return v.action === 'bird' && v.bird !== 'none' ? v : null;
+    }, 4000, '试一下捕鸟');
+    check('试一下「捕鸟」：动作切换并出现小鸟道具', birdAct.action === 'bird' && birdAct.bird === 'block', birdAct);
+    await sleep(1500);
+    await pet.screenshot({ path: path.join(outDir, 'pet_action_bird.png'), omitBackground: true });
+
+    // 两个动作串联：先跳跃，再嬉闹
+    await note.evaluate(() => window.xiaoman.previewBehaviorStep({ mode: 'pair', action: 'jumping', actionB: 'playing', seconds: 2 }));
+    const pairA = await waitFor(async () => {
+      const v = await pet.evaluate(() => document.querySelector('#stage').dataset.action);
+      return v === 'jumping' ? v : null;
+    }, 3000, '两动作·先跳跃');
+    const pairB = await waitFor(async () => {
+      const v = await pet.evaluate(() => document.querySelector('#stage').dataset.action);
+      return v === 'playing' ? v : null;
+    }, 5000, '两动作·再嬉闹');
+    check('「两个动作」依次执行：先跳跃再嬉闹', pairA === 'jumping' && pairB === 'playing', `${pairA} → ${pairB}`);
+
+    // 任意动作：只在指定随机池里抽（池中仅捕鸟）
+    await note.evaluate(() => window.xiaoman.previewBehaviorStep({ mode: 'random', seconds: 2, enabledPool: ['bird'] }));
+    const poolPick = await waitFor(async () => {
+      const v = await pet.evaluate(() => document.querySelector('#stage').dataset.action);
+      return v === 'bird' ? v : null;
+    }, 4000, '任意动作抽中随机池里的捕鸟');
+    check('「任意动作」从勾选的随机池里随机抽取（池中只有捕鸟）', poolPick === 'bird', poolPick);
+
+    // 添加「动作 → 角落」环节并试一下：以区域走动走到左上角
+    await beh.click('[data-add-mode="spot"]');
+    await sleep(300);
+    const added = await beh.evaluate(() => ({
+      steps: document.querySelectorAll('.step-card').length,
+      lastSummary: [...document.querySelectorAll('.step-summary')].pop().textContent,
+      fields: [...document.querySelectorAll('.step-card:last-child [data-field]')].map((el) => `${el.dataset.field}:${el.value}`)
+    }));
+    check('添加「动作 → 角落」环节：默认以区域走动走到左上角', added.steps === 2 && added.lastSummary.includes('区域走动') && added.lastSummary.includes('左上角') && added.fields.join(',') === 'action:wandering,spot:tl,seconds:6', added);
+
+    const infoBeforeMove = await pet.evaluate(() => window.xiaoman.getPetMoveInfo());
+    await beh.click('.step-card:last-child [data-step-act="try"]');
+    const walkAct = await waitFor(async () => {
+      const v = await pet.evaluate(() => ({
+        action: document.querySelector('#stage').dataset.action,
+        cls: document.querySelector('#stage').className,
+        face: document.querySelector('#pet-wrap').classList.contains('face-left')
+      }));
+      return v.action === 'wandering' && v.cls.includes('act-walking') ? v : null;
+    }, 3000, '以走动出发');
+    check('「以某动作走到角落」开始执行：进入走动姿态并朝左出发', walkAct.action === 'wandering' && walkAct.cls.includes('act-walking') && walkAct.face === true, walkAct);
+    await sleep(600);
+    await pet.screenshot({ path: path.join(outDir, 'pet_action_walking.png'), omitBackground: true });
+    const arrived = await waitFor(async () => {
+      const info = await pet.evaluate(() => window.xiaoman.getPetMoveInfo());
+      return info.bounds.x === info.spots.tl.x && info.bounds.y === info.spots.tl.y ? info : null;
+    }, 8000, '走到左上角');
+    check('满满以走动走到左上角并停在目标位置', arrived.bounds.x === arrived.spots.tl.x && arrived.bounds.y === arrived.spots.tl.y && (arrived.bounds.x !== infoBeforeMove.bounds.x || arrived.bounds.y !== infoBeforeMove.bounds.y), { before: infoBeforeMove.bounds, after: arrived.bounds, target: arrived.spots.tl });
+    await sleep(350);
+    await pet.screenshot({ path: path.join(outDir, 'pet_action_spot_tl.png'), omitBackground: true });
+
+    // 添加「某一个动作」环节，改成捕鸟，检查摘要实时更新
+    await beh.click('[data-add-mode="single"]');
+    await sleep(250);
+    await beh.selectOption('select[data-step-index="2"][data-field="action"]', 'bird');
+    await sleep(200);
+    const edited = await beh.evaluate(() => ({
+      steps: document.querySelectorAll('.step-card').length,
+      summary: document.querySelector('.step-card[data-step-index="2"] .step-summary').textContent,
+      birdSelected: document.querySelector('select[data-step-index="2"][data-field="action"]').value
+    }));
+    check('新增「某一个动作」并改成捕鸟：摘要同步更新', edited.steps === 3 && edited.summary === '捕鸟 · 4 秒' && edited.birdSelected === 'bird', edited);
+
+    // 开启自动轮换 + 间隔 5 秒并保存
+    await beh.click('.switch');
+    await beh.selectOption('#sel-interval', '5');
+    await sleep(200);
+    await beh.click('#btn-save');
+    await sleep(900);
+    const savedBeh = await note.evaluate(async () => {
+      const s = await window.xiaoman.getState();
+      return s.settings.petBehaviors;
+    });
+    check('保存并应用：自动轮换开启、新环节写入设置', savedBeh.auto === true && savedBeh.intervalSec === 5 && savedBeh.steps.length === 3 && savedBeh.steps[2].mode === 'single' && savedBeh.steps[2].action === 'bird', savedBeh);
+    const autoAct = await waitFor(async () => {
+      const v = await pet.evaluate(() => ({ action: document.querySelector('#stage').dataset.action, cls: document.querySelector('#stage').className }));
+      return v.action === 'jumping' && v.cls.includes('act-jumping') ? v : null;
+    }, 12000, '自动轮换执行第一个环节');
+    check('自动轮换按方案自动开始表演（第一个环节：跳跃）', autoAct.action === 'jumping', autoAct);
+
+    // 运行中开启安静模式：动作立即让路并停下
+    await note.evaluate(() => window.xiaoman.quiet(30));
+    await sleep(450);
+    const interrupted = await pet.evaluate(() => ({
+      action: document.querySelector('#stage').dataset.action,
+      cls: document.querySelector('#stage').className,
+      quiet: document.querySelector('#stage').classList.contains('is-quiet')
+    }));
+    check('动作进行中开启安静模式：动作立即停止、道具隐藏并进入打盹', interrupted.action === 'idle' && interrupted.quiet === true && !/act-(jumping|playing|bird|walking|standing)/.test(interrupted.cls), interrupted);
+    const posA = (await pet.evaluate(() => window.xiaoman.getPetMoveInfo())).bounds;
+    await sleep(600);
+    const posB = (await pet.evaluate(() => window.xiaoman.getPetMoveInfo())).bounds;
+    check('安静模式下桌宠窗口保持静止', posA.x === posB.x && posA.y === posB.y, `${posA.x},${posA.y} -> ${posB.x},${posB.y}`);
+    await note.evaluate(() => window.xiaoman.clearQuiet());
+    await sleep(900);
+
+    // 再次关闭自动轮换并保存
+    await beh.click('.switch');
+    await sleep(200);
+    await beh.click('#btn-save');
+    await sleep(3400);
+    const behFinal = await beh.evaluate(() => ({
+      auto: document.querySelector('#chk-auto').checked,
+      steps: document.querySelectorAll('.step-card').length,
+      dirty: document.querySelector('#dirty-hint').classList.contains('is-dirty'),
+      addChips: document.querySelectorAll('.add-chip').length
+    }));
+    const stateFinal = await note.evaluate(async () => (await window.xiaoman.getState()).settings.petBehaviors);
+    check('关闭自动轮换再保存：设置同步且界面无未保存标记', behFinal.auto === false && stateFinal.auto === false && behFinal.steps === 3 && behFinal.dirty === false && stateFinal.steps.length === 3, { behFinal, stateFinal });
+
+    // 移动过程中被手动挪动窗口：立即让路停下，不和拖动抢位置
+    await note.evaluate(() => window.xiaoman.previewBehaviorStep({ mode: 'spot', action: 'wandering', spot: 'br', seconds: 5 }));
+    const dragStart = await waitFor(async () => {
+      const v = await pet.evaluate(() => ({ action: document.querySelector('#stage').dataset.action, cls: document.querySelector('#stage').className }));
+      return v.action === 'wandering' && v.cls.includes('act-walking') ? v : null;
+    }, 3000, '拖动测试·出发');
+    check('准备拖动测试：以走动前往右下角', dragStart.action === 'wandering' && dragStart.cls.includes('act-walking'), dragStart);
+    await sleep(260);
+    const posDrag = await app.evaluate(({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => /pet\.html/.test(x.webContents.getURL()));
+      const [x, y] = w.getPosition();
+      w.setPosition(x + 130, y + 36, false);
+      return { x: x + 130, y: y + 36 };
+    });
+    await sleep(750);
+    const afterDrag = await pet.evaluate(() => ({ action: document.querySelector('#stage').dataset.action, cls: document.querySelector('#stage').className }));
+    const dragPos1 = (await pet.evaluate(() => window.xiaoman.getPetMoveInfo())).bounds;
+    await sleep(500);
+    const dragPos2 = (await pet.evaluate(() => window.xiaoman.getPetMoveInfo())).bounds;
+    const dragSaved = await note.evaluate(async () => (await window.xiaoman.getState()).settings.petPosition);
+    check('窗口被手动挪动时自动动作立即让路并停下，不会和拖动抢位置',
+      afterDrag.action === 'idle' && !/act-(walking|jumping|playing|bird|standing)/.test(afterDrag.cls) &&
+      dragPos1.x === dragPos2.x && dragPos1.y === dragPos2.y &&
+      Math.abs(dragPos1.x - posDrag.x) <= 2 && Math.abs(dragPos1.y - posDrag.y) <= 2 &&
+      Boolean(dragSaved) && Math.abs(dragSaved.x - dragPos1.x) <= 2 && Math.abs(dragSaved.y - dragPos1.y) <= 2,
+      { posDrag, dragPos1, dragPos2, dragSaved, afterDrag });
+
+    await beh.evaluate(() => { const b = document.querySelector('.beh-body'); if (b) b.scrollTop = 0; });
+    await sleep(250);
+    await beh.screenshot({ path: path.join(outDir, 'behaviors_window.png'), omitBackground: true });
+
+    // 关闭按钮收起窗口
+    await beh.click('#btn-close');
+    await sleep(350);
+    const behVis = await app.evaluate(({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => /behaviors\.html/.test(x.webContents.getURL()));
+      return w ? w.isVisible() : null;
+    });
+    check('动作设置窗口可收起到托盘', behVis === false, `visible=${behVis}`);
+  }
+
   // 关闭前把便签滚动到顶部拍一张收尾图
   await note.evaluate(() => { const l = document.querySelector('#pending-list'); if (l) l.scrollTop = 0; });
   await sleep(300);
@@ -453,6 +676,10 @@ async function main() {
   check('退出后数据已落盘：安静期间跳过的提醒不会重复触发', Boolean(savedById('e2e-desk').lastNotifiedAt) && savedById('e2e-desk').completed === false);
   check('退出后设置已落盘：安静模式已解除、桌宠可见', saved.settings.quietUntil === null && saved.settings.petVisible === true, saved.settings.quietUntil);
   check('退出后设置已落盘：皮肤保持为冬天', saved.settings.activeSkin === 'winter', saved.settings.activeSkin);
+  const savedBeh = saved.settings.petBehaviors;
+  check('退出后设置已落盘：桌宠动作方案保留（3 个环节 / 自动关闭 / 含捕鸟）',
+    Boolean(savedBeh) && savedBeh.auto === false && savedBeh.steps.length === 3 && savedBeh.steps[2].action === 'bird' && savedBeh.steps[1].mode === 'spot' && savedBeh.steps[1].spot === 'tl',
+    savedBeh && { auto: savedBeh.auto, steps: savedBeh.steps.length, last: savedBeh.steps[2] });
 
   // -------------------------------------------------------------------------
   // 6. 重新启动：界面从磁盘恢复
@@ -477,6 +704,8 @@ async function main() {
     pet: second.pet ? await second.pet.evaluate(() => document.body.dataset.skin) : null
   };
   check('重启后皮肤从磁盘恢复为冬天', restartSkin.note === 'winter' && restartSkin.pet === 'winter', restartSkin);
+  const restartBeh = await second.note.evaluate(async () => (await window.xiaoman.getState()).settings.petBehaviors);
+  check('重启后桌宠动作方案从磁盘恢复', restartBeh.steps.length === 3 && restartBeh.steps[2].action === 'bird' && restartBeh.auto === false && restartBeh.intervalSec === 5, { auto: restartBeh.auto, interval: restartBeh.intervalSec, steps: restartBeh.steps.length });
   if (second.pet) await second.pet.screenshot({ path: path.join(outDir, 'pet_restart.png'), omitBackground: true });
   await second.note.screenshot({ path: path.join(outDir, 'note_restart.png'), omitBackground: true });
   await app2.close();
