@@ -698,12 +698,31 @@ body[data-skin="winter"] .pet-stage {
 
 /* —— 装扮开关 —— */
 .pet-svg .costume { display: none; }
+.pet-svg .goat-tail,
+.pet-svg .goat-hooves,
+.pet-svg .goat-pupils,
+.pet-svg .goat-nose,
+.pet-svg .goat-nose-hl { display: none; }
 body[data-skin="spring"] .pet-svg .costume-spring { display: inline; }
 body[data-skin="winter"] .pet-svg .costume-winter { display: inline; }
 body[data-skin="goat"] .pet-svg .costume-goat { display: inline; }
 body[data-skin="goat"] .pet-svg .sprout { display: none; }
 body[data-skin="goat"] .pet-svg .collar-bell,
 body[data-skin="goat"] .pet-svg .collar-hl { display: none; }
+
+/* 羊年：去掉猫耳、猫须、猫爪与长猫尾，换上羊的部件 */
+body[data-skin="goat"] .pet-svg .tail:not(.goat-tail),
+body[data-skin="goat"] .pet-svg .ears,
+body[data-skin="goat"] .pet-svg .whiskers,
+body[data-skin="goat"] .pet-svg .feet { display: none; }
+body[data-skin="goat"] .pet-svg .goat-tail,
+body[data-skin="goat"] .pet-svg .goat-hooves,
+body[data-skin="goat"] .pet-svg .goat-pupils,
+body[data-skin="goat"] .pet-svg .goat-nose,
+body[data-skin="goat"] .pet-svg .goat-nose-hl { display: inline; }
+body[data-skin="goat"] .pet-svg .goat-tail { transform-origin: 6% 80%; }
+/* 羊眼：琥珀色虹膜 + 横向瞳孔 */
+body[data-skin="goat"] .pet-svg .eyes-open > ellipse { fill: #9A6E3B; }
 
 /* 冬天呼白气 */
 .pet-svg .pet-breath .breath-dot {

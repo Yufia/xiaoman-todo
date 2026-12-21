@@ -55,6 +55,17 @@
           <path class="tail-in" d="M140 164 C 172 168 186 148 177 131 C 171 120 158 121 156 131" fill="none" stroke="#FFF5E4" stroke-width="11.5" stroke-linecap="round"/>
         </g>
 
+        <!-- 羊年：短翘的羊尾巴 + 蓬松尾尖 -->
+        <g class="goat-tail tail">
+          <path d="M137 160 C156 162 170 154 171 136" fill="none" stroke="#DCC2A2" stroke-width="15" stroke-linecap="round"/>
+          <path d="M137 160 C156 162 170 154 171 136" fill="none" stroke="#FFF4E0" stroke-width="9.5" stroke-linecap="round"/>
+          <g fill="#FFFCF4" stroke="#E3D0B3" stroke-width="2.2">
+            <circle cx="171" cy="130" r="9.5"/>
+            <circle cx="164" cy="137" r="6.5"/>
+            <circle cx="179" cy="137" r="6"/>
+          </g>
+        </g>
+
         <g class="ears">
           <path class="ear" d="M58 58 L47 15 Q46 9 52 11 L92 30 Z" fill="#FBF0DE" stroke="#E3D0B3" stroke-width="2.5" stroke-linejoin="round"/>
           <path class="ear" d="M142 58 L153 15 Q154 9 148 11 L108 30 Z" fill="#FBF0DE" stroke="#E3D0B3" stroke-width="2.5" stroke-linejoin="round"/>
@@ -65,6 +76,15 @@
         <g class="feet">
           <ellipse class="foot" cx="77" cy="177" rx="16" ry="10" fill="#FFF7E8" stroke="#E3D0B3" stroke-width="2.4"/>
           <ellipse class="foot" cx="123" cy="177" rx="16" ry="10" fill="#FFF7E8" stroke="#E3D0B3" stroke-width="2.4"/>
+        </g>
+
+        <!-- 羊年：小羊蹄（带分趾线） -->
+        <g class="goat-hooves">
+          <path d="M61 177 C61 171 68 168 77 168 C86 168 93 171 93 177 L93 180 C93 185 86 188 77 188 C68 188 61 185 61 180 Z" fill="#7C5839" stroke="#5C3F27" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M107 177 C107 171 114 168 123 168 C132 168 139 171 139 177 L139 180 C139 185 132 188 123 188 C114 188 107 185 107 180 Z" fill="#7C5839" stroke="#5C3F27" stroke-width="2.2" stroke-linejoin="round"/>
+          <ellipse cx="73" cy="173.2" rx="5" ry="2.1" fill="#A17C57" opacity=".65"/>
+          <ellipse cx="119" cy="173.2" rx="5" ry="2.1" fill="#A17C57" opacity=".65"/>
+          <path d="M77 180 L77 187 M123 180 L123 187" stroke="#4E3521" stroke-width="1.8" stroke-linecap="round"/>
         </g>
 
         <ellipse class="pet-body" cx="100" cy="148" rx="43" ry="35" fill="url(#petBody)" stroke="#E3D0B3" stroke-width="2.5"/>
@@ -113,25 +133,60 @@
         <ellipse class="pet-head" cx="100" cy="80" rx="57" ry="49" fill="url(#petHead)" stroke="#E3D0B3" stroke-width="2.5"/>
 
         <g class="costume costume-goat">
+          <!-- 粗壮盘羊角：深色外轮廓 + 金色角质 + 环状角纹 -->
           <g fill="none" stroke-linecap="round">
-            <path d="M64 49 C47 44 33 31 35 18 C37 7 53 5 59 15 C63 23 56 31 47 27" stroke="#B8863F" stroke-width="11"/>
-            <path d="M136 49 C153 44 167 31 165 18 C163 7 147 5 141 15 C137 23 144 31 153 27" stroke="#B8863F" stroke-width="11"/>
-            <path d="M64 49 C47 44 33 31 35 18 C37 7 53 5 59 15 C63 23 56 31 47 27" stroke="#E2BB78" stroke-width="5.5"/>
-            <path d="M136 49 C153 44 167 31 165 18 C163 7 147 5 141 15 C137 23 144 31 153 27" stroke="#E2BB78" stroke-width="5.5"/>
+            <path d="M66 52 C48 49 28 39 24 24 C21 11 34 2 47 6 C60 10 63 26 52 32 C46 35 39 32 38 26" stroke="#A9782F" stroke-width="12.5"/>
+            <path d="M134 52 C152 49 172 39 176 24 C179 11 166 2 153 6 C140 10 137 26 148 32 C154 35 161 32 162 26" stroke="#A9782F" stroke-width="12.5"/>
+            <path d="M66 52 C48 49 28 39 24 24 C21 11 34 2 47 6 C60 10 63 26 52 32 C46 35 39 32 38 26" stroke="#E4BD7C" stroke-width="7.5"/>
+            <path d="M134 52 C152 49 172 39 176 24 C179 11 166 2 153 6 C140 10 137 26 148 32 C154 35 161 32 162 26" stroke="#E4BD7C" stroke-width="7.5"/>
+            <path d="M66 52 C48 49 28 39 24 24 C21 11 34 2 47 6 C60 10 63 26 52 32 C46 35 39 32 38 26" stroke="#B48335" stroke-width="11.6" stroke-dasharray="2.1 6.3" stroke-linecap="butt" opacity=".9"/>
+            <path d="M134 52 C152 49 172 39 176 24 C179 11 166 2 153 6 C140 10 137 26 148 32 C154 35 161 32 162 26" stroke="#B48335" stroke-width="11.6" stroke-dasharray="2.1 6.3" stroke-linecap="butt" opacity=".9"/>
+            <path d="M49 23 C54 21 59 25 58 31" stroke="#FFF0CE" stroke-width="2.2" opacity=".55"/>
+            <path d="M151 23 C146 21 141 25 142 31" stroke="#FFF0CE" stroke-width="2.2" opacity=".55"/>
           </g>
-          <g fill="#FFFCF4" stroke="#E3D0B3" stroke-width="2.4">
-            <circle cx="100" cy="26" r="11"/>
-            <circle cx="73" cy="43" r="13"/>
-            <circle cx="89" cy="32" r="14"/>
-            <circle cx="110" cy="32" r="14"/>
-            <circle cx="127" cy="43" r="13"/>
-            <circle cx="59" cy="57" r="9"/>
-            <circle cx="141" cy="57" r="9"/>
+
+          <!-- 垂在两侧的羊耳朵 -->
+          <g class="goat-ears">
+            <ellipse cx="36" cy="82" rx="21.5" ry="11" transform="rotate(-28 36 82)" fill="#FBF0DE" stroke="#E3D0B3" stroke-width="2.5"/>
+            <ellipse cx="38" cy="83" rx="13.5" ry="5.8" transform="rotate(-28 38 83)" fill="#F6C1B3"/>
+            <ellipse cx="164" cy="82" rx="21.5" ry="11" transform="rotate(28 164 82)" fill="#FBF0DE" stroke="#E3D0B3" stroke-width="2.5"/>
+            <ellipse cx="162" cy="83" rx="13.5" ry="5.8" transform="rotate(28 162 83)" fill="#F6C1B3"/>
           </g>
-          <circle class="goat-bell" cx="100" cy="138" r="7.4" fill="#F4CB72" stroke="#B98734" stroke-width="2"/>
-          <path d="M93 136 Q100 141 107 136" fill="none" stroke="#B98734" stroke-width="1.5" stroke-linecap="round"/>
-          <circle cx="97.6" cy="135" r="1.8" fill="#FFF3D2" opacity=".9"/>
-          <circle cx="100" cy="145.6" r="1.7" fill="#B98734"/>
+
+          <!-- 蓬松的云朵羊毛帽 + 卷毛纹 -->
+          <g class="goat-wool">
+            <g fill="#FFFCF4" stroke="#E3D0B3" stroke-width="2.4">
+              <circle cx="100" cy="21" r="15"/>
+              <circle cx="77" cy="29" r="15"/>
+              <circle cx="123" cy="29" r="15"/>
+              <circle cx="61" cy="43" r="14"/>
+              <circle cx="139" cy="43" r="14"/>
+              <circle cx="50" cy="57" r="10"/>
+              <circle cx="150" cy="57" r="10"/>
+              <circle cx="86" cy="45" r="10"/>
+              <circle cx="114" cy="45" r="10"/>
+              <circle cx="100" cy="43" r="11"/>
+            </g>
+            <g fill="none" stroke="#E7D4B8" stroke-width="2" stroke-linecap="round" opacity=".9">
+              <path d="M90 20 q4.5 -5 9 0 q-3.5 4 -6.5 1"/>
+              <path d="M109 22 q4.5 -5 9 0"/>
+              <path d="M69 31 q4 -4.5 8 0"/>
+              <path d="M131 31 q-4 -4.5 -8 0"/>
+              <path d="M55 46 q3.5 -4 7 0"/>
+              <path d="M145 46 q-3.5 -4 -7 0"/>
+              <path d="M97 54 C103 59 104 66 98 68 C92 69 90 63 94 61 C98 59 100 64 96 65" fill="#FFFCF4" stroke="#E3D0B3" stroke-width="2"/>
+            </g>
+          </g>
+
+          <!-- 山羊胡 -->
+          <path class="goat-beard" d="M100 120 C95 129 93 137 95 146 C99 140 99.5 133 100 126 C100.5 133 101 140 105 146 C107 137 105 129 100 120 Z" fill="#FFF9EE" stroke="#DCC6A6" stroke-width="2.2" stroke-linejoin="round"/>
+          <rect x="94.7" y="132.4" width="10.6" height="3.3" rx="1.65" fill="#F4CB72" stroke="#B98734" stroke-width="1.3"/>
+
+          <!-- 大金铃铛 -->
+          <circle class="goat-bell" cx="100" cy="147" r="7.4" fill="#F4CB72" stroke="#B98734" stroke-width="2"/>
+          <path d="M93 145 Q100 150 107 145" fill="none" stroke="#B98734" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="97.6" cy="144" r="1.8" fill="#FFF3D2" opacity=".9"/>
+          <circle cx="100" cy="154.6" r="1.7" fill="#B98734"/>
         </g>
 
         <ellipse class="cheek" cx="60" cy="93" rx="10.5" ry="6" fill="#F5AA9B" opacity=".58"/>
@@ -149,6 +204,11 @@
           <circle cx="117.6" cy="76.6" r="2.3" fill="#FFFFFF" opacity=".95"/>
           <circle cx="82" cy="84" r="1.2" fill="#FFFFFF" opacity=".65"/>
           <circle cx="122" cy="84" r="1.2" fill="#FFFFFF" opacity=".65"/>
+          <!-- 羊年：横向羊瞳 -->
+          <g class="goat-pupils">
+            <rect x="76.2" y="78.4" width="7.6" height="3.2" rx="1.6" fill="#241A11"/>
+            <rect x="116.2" y="78.4" width="7.6" height="3.2" rx="1.6" fill="#241A11"/>
+          </g>
         </g>
         <g class="eyes-closed" fill="none" stroke="#2F3A33" stroke-width="3.2" stroke-linecap="round">
           <path d="M72 80 Q80 87 88 80"/>
@@ -160,6 +220,10 @@
           <path d="M100 91 Q95.5 98 90 93.5"/>
           <path d="M100 91 Q104.5 98 110 93.5"/>
         </g>
+
+        <!-- 羊年：小羊鼻（盖在嘴线上方，形成羊的鼻唇） -->
+        <path class="goat-nose" d="M93.5 85.2 C95 82.6 105 82.6 106.5 85.2 C106 88.4 103 90.4 100 90.8 C97 90.4 94 88.4 93.5 85.2 Z" fill="#E0A896" stroke="#B9806E" stroke-width="1.7" stroke-linejoin="round"/>
+        <ellipse class="goat-nose-hl" cx="97.6" cy="85.2" rx="1.8" ry="1.05" fill="#F7D2C4" opacity=".9"/>
       </svg>
     </div>
 
