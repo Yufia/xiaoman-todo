@@ -3,6 +3,45 @@
 版本号规则见 [README · 版本号约定](README.md#版本号约定)。
 `package.json` 的 `version`、Git tag、GitHub Release 三者保持一致。
 
+## 第 3.5 版 · v3.5.0（2026-12-31）
+
+全平台适配：在 Windows 桌面版之外，新增移动优先的离线网页应用（PWA）与 Android / iOS / 鸿蒙三个原生壳工程；桌面版功能与第三版（v3.0.0）一致。
+
+### 全平台网页版（PWA，`platforms/web`）
+
+- **单页三视图**：便签（快速添加、智能排序、已完成折叠）、日历（周一起始月历 + 选中日期详情）、我的（皮肤、通知、统计、备份、清空已完成）。
+- **与桌面同源的待办规则**：直接复用第三版 `shared/logic.js` 的独立副本（浏览器全局 + Node 双用），四档基础重要程度、随截止临近自动升级（卡片显示「↑ 自动升级」）、未完成自动顺延到今天（显示「顺延 N 天 · 原定 X 月 X 日」）。
+- **完整新建抽屉**：标题、备注、优先级、日期（今天 / 明天 / 挑一天）、时间、提醒方式（不提醒 / 准时 / 提前 5·15·30 分钟 / 1 小时 / 1 天 / 当天 09:00 / 前一天 20:00），实时显示规则提示。
+- **到点提醒**：顶部提醒卡片（完成 / 稍后 10 分钟 / 知道了），多个提醒排队逐个弹出，同一提醒只触发一次（15 分钟补发窗）；可选开启系统通知（PWA `Service Worker` 的 `showNotification`，回退到 `Notification`）。
+- **四款皮肤**：默认、春节、冬天、羊年，与桌面版同一套色板，选择保存在本地。
+- **数据与备份**：`localStorage` 本地持久化（键 `xiaoman.mobile.v1`）；导出 JSON 备份（原生壳里调起系统分享，Web 走文件下载 / Web Share）；导入备份兼容桌面版导出（读取顶层或 `data.tasks` 的 `tasks`），替换前弹确认；删除二次确认 + 5 秒撤销。
+- **移动端体验**：`manifest.webmanifest`（standalone、192 / 512 / maskable 图标、主题色）、`sw.js` 预缓存与离线导航回退、`viewport-fit=cover` 与 `env(safe-area-inset-*)` 安全区、`visualViewport` 键盘弹出时抽屉上移、320px 宽到 1280px 宽响应式无横向溢出。
+
+### 原生壳工程
+
+- **Android（`platforms/android`）**：单 Activity + WebView（Java，无第三方依赖），离线加载 `assets/`（`app/build.gradle` 直接引用 `../../web`）；`XiaomanBridge` 提供导出分享（`ACTION_SEND`），文件选择导入；已用 JDK 17 + Android SDK 34 实际编译、`zipalign` 对齐、v2 / v3 签名并校验（包名 `com.xiaomandesk.todo`，versionName `3.5.0`，minSdk 24 / targetSdk 34）。另提供不依赖 Gradle 的直编脚本 `platforms/scripts/build-android.js`。
+- **iOS / iPadOS（`platforms/ios`）**：Swift + WKWebView，`WKURLSchemeHandler` 以 `xiaoman://app/` 从包内读取离线资源（稳定来源保证 `localStorage` 持久化）；`XiaomanBridge` 注入导出分享，`WKScriptMessageHandler` 调起系统文件选择器导入。含 `project.yml`（XcodeGen）、Info.plist、AppIcon（1024）与可选的 `build-unsigned-ipa.sh` 及 GitHub Actions 未签名 IPA 模板。
+- **鸿蒙 HarmonyOS（`platforms/harmony`）**：ArkTS Stage 工程，`EntryAbility` 加载 `pages/Index`，`Web` 组件加载 `rawfile/www/index.html` 并开启 DOM Storage / JS / 文件访问；`signingConfigs` 留空由 DevEco Studio 自动签名；`compatibleSdkVersion 5.0.0(12)`，包名 `com.xiaomandesk.todo`，versionName `3.5.0`。
+- **同步与图标**：`platforms/scripts/sync-web.js` 把 `platforms/web` 同步到 iOS 与鸿蒙工程；`platforms/scripts/make-icons.js` 由 `icon.svg` 渲染 14 张 PNG 图标（web / Android 5 密度 / iOS 1024 / 鸿蒙 2 张）。
+
+### 文档与发布附件
+
+- 新增 `platforms/README.md`：平台对照表、功能清单、各平台使用与构建步骤、数据格式、测试与已知边界；README 增补「全平台版」章节与手机界面截图（`screenshots/final/26`–`31`）。
+- 3.5.0 附件：`XiaomanTodo-Setup-3.5.0.exe`、`XiaomanTodo-Portable-3.5.0.exe`、`XiaomanTodo-3.5.0-android.apk`、`XiaomanTodo-3.5.0-web.zip`、`XiaomanTodo-3.5.0-ios-project.zip`、`XiaomanTodo-3.5.0-harmonyos-project.zip`。
+
+### 质量
+
+- 全平台网页版端到端走查 89 项断言通过（playwright-core + 本机 Edge：空态、manifest / 图标 / Service Worker、快速添加、自动升级与顺延、完整抽屉、编辑 / 完成 / 删除确认与撤销、提醒卡片与稍后 / 再次到点、日历切月与回今天、四款皮肤持久化、统计、导出 / 导入（含非法 JSON）、离线刷新、320 / 390 / 1280 响应式、无脚本报错）。
+- 工程清单静态校验 87 项通过（JSON5 可解析、清单引用的资源与入口文件存在、PNG 尺寸与图标规格、iOS / 鸿蒙网页同步副本哈希一致）。
+- Android APK：`apksigner verify`（v2 / v3）、`zipalign -c 4`、`aapt2 dump badging` 通过，包内 `assets/` 路径全部为正斜杠。
+- Windows 3.5.0 成品包冒烟 7/7 通过（启动成品 exe：便签 / 桌宠窗口、两条待办渲染、到点提醒气泡、点「完成」写入完成态并同步界面、无控制台报错）；桌面逻辑单测 18 项与桌面 e2e 63 项沿用第三版脚本。
+
+### 已知边界
+
+- iOS 与鸿蒙工程完整但未在本机编译（Windows 环境没有 Xcode / DevEco Studio），发布附件不含预编译 IPA / HAP；需按 `platforms/README.md` 在对应 IDE 里编译签名。
+- Android APK 未在真机或模拟器上启动验证（仅编译、签名、对齐与包结构校验）；使用调试证书，仅用于直接安装体验，上架需自备 release 签名。
+- 全平台版按第三版功能集实现，不含 v4.0.0 起桌面版才有的多清单、子项、周期任务、专注计时、模板、看板、统计中心等；各平台数据互不相通，需通过导出 / 导入迁移。
+
 ## 第三版 · v3.0.0（2026-12-21）
 
 桌宠动作扩展：给满满加上 6 种动作和可自由组合的动作方案，并支持自动轮换。待办功能与皮肤保持不变。

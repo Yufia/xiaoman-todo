@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.xiaomandesk.todo'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.xiaomandesk.todo'
+        minSdk 24
+        targetSdk 34
+        versionCode 35000
+        versionName '3.5.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // 壳工程默认复用 debug 签名，方便直接安装测试；正式上架请换成自己的签名配置
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // 直接打包 platforms/web（离线 PWA 源码即 App 的全部界面），无需复制第二份
+    sourceSets {
+        main {
+            assets.srcDirs += ['../../web']
+        }
+    }
+}

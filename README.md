@@ -5,8 +5,10 @@
 一个常驻 Windows 桌面的待办小工具，由三种形态组成：**便签**、**日历**、**桌宠「满满」**。
 它们共享同一份待办数据，任意一处修改，其余两处实时同步。
 
-> **当前版本：第三版 · v3.0.0**（2026-12-21）—— 桌宠动作扩展：6 种动作（站立 / 跳跃 / 嬉闹 / 捕鸟 / 区域走动 / 跨屏漫游）+ 自定义动作方案（任意 / 某个 / 两个动作 / 走到角落 / 巡游角落）+ 自动轮换。
-> 更新记录见 [CHANGELOG.md](CHANGELOG.md)，安装包与便携版在发布后可从 Releases 下载。
+从 **3.5** 起同时提供**全平台版**：同一份离线网页应用（PWA），外加 Android / iOS / 鸿蒙三个原生壳工程，手机上也能记待办、到点提醒。
+
+> **当前版本：第 3.5 版 · v3.5.0**（2026-12-31）—— 全平台适配：Web / PWA 离线应用 + Android 安装包（APK）+ iOS（Swift + WKWebView）工程 + 鸿蒙（ArkTS + ArkWeb）工程；Windows 桌面版功能与第三版（v3.0.0）一致。
+> 更新记录见 [CHANGELOG.md](CHANGELOG.md)，全平台版详情见 [platforms/README.md](platforms/README.md)，安装包、APK 与工程压缩包在发布后可从 [Releases](https://github.com/Yufia/xiaoman-todo/releases) 下载。
 
 ![便签](screenshots/final/01-note.png)
 ![日历](screenshots/final/02-calendar.png)
@@ -166,9 +168,37 @@
 - 提醒已创建的待办修改日期、时间或提醒方式后，会按新时间重新计算。
 - 安静模式下不打扰；退出应用后重新打开，未到点的提醒仍然有效。
 
+## 全平台版（Web / Android / iOS / 鸿蒙）
+
+3.5 版把第三版的待办规则（四档优先级、随截止临近自动升级、未完成自动顺延、到点提醒、四款皮肤）做成一套**移动优先的离线网页应用**，并给 Android、iOS、鸿蒙各配了一个原生 WebView 壳工程。同一份网页只维护在 `platforms/web`，壳工程通过同步脚本引用，不重复实现业务逻辑。
+
+| 平台 | 形态 | 3.5.0 附件 | 状态 |
+| --- | --- | --- | --- |
+| **Web / PWA** | 浏览器直接打开、可「添加到主屏幕」、离线可用 | `XiaomanTodo-3.5.0-web.zip`（约 0.19 MB） | ✅ 本机 Edge 完整走查 89 项断言，含离线刷新与 320 / 390 / 1280 响应式 |
+| **Android** | 原生 WebView 壳（Java），离线本地资源 | `XiaomanTodo-3.5.0-android.apk`（约 0.24 MB，v2/v3 签名） | ✅ 已用 Android 14 SDK（API 34）实际编译、对齐、签名并校验包信息；未在真机 / 模拟器启动 |
+| **iOS / iPadOS** | Swift + WKWebView 壳，XcodeGen 工程 | `XiaomanTodo-3.5.0-ios-project.zip`（约 0.36 MB，完整源码工程） | ⚠️ 工程完整，需在 macOS + Xcode 中编译签名（本机为 Windows，未编译） |
+| **鸿蒙 HarmonyOS** | ArkTS Stage 工程 + ArkWeb 承载离线网页 | `XiaomanTodo-3.5.0-harmonyos-project.zip`（约 0.41 MB，完整 DevEco 工程） | ⚠️ 工程完整，需在 DevEco Studio 中编译签名（本机无 DevEco / 鸿蒙 SDK，未编译） |
+| **Windows** | Electron 桌面版（与第三版同能力） | `XiaomanTodo-Setup-3.5.0.exe`、`XiaomanTodo-Portable-3.5.0.exe` | ✅ 成品包冒烟 7/7 通过（便签 / 桌宠 / 提醒 / 完成联动） |
+
+![移动便签](screenshots/final/26-mobile-note.png)
+![移动日历](screenshots/final/27-mobile-calendar.png)
+
+![移动我的](screenshots/final/28-mobile-mine.png)
+![移动新建抽屉](screenshots/final/29-mobile-sheet.png)
+
+![移动提醒](screenshots/final/30-mobile-reminder.png)
+![移动春节皮肤](screenshots/final/31-mobile-spring.png)
+
+- **怎么用**：解压 `web.zip` 后双击 `index.html` 即可使用；或把 `platforms/web` 部署到任意 HTTPS 静态托管（GitHub Pages、对象存储等），在 iPhone Safari 分享 →「添加到主屏幕」、Android Chrome 菜单 →「安装应用」、鸿蒙华为浏览器菜单 →「添加到桌面」，即可全屏、离线运行。部署到 HTTPS 后还能开启系统通知。
+- **手机端功能**：便签（快速输入 / 四档基础优先级 / 今天·明天·挑一天 / 完整新建抽屉）、自动升级与自动顺延、月历与按日详情、到点提醒卡片（完成 / 稍后 10 分钟 / 知道了）、四款皮肤、统计、JSON 导出与导入（兼容桌面版备份）、系统通知、PWA 离线缓存、刘海与底部手势条安全区、软键盘弹出时抽屉自动上移。
+- **原生壳桥接**：Android 通过 `addJavascriptInterface` 提供导出分享（系统分享面板）与文件选择导入；iOS 用 `xiaoman://` 自定义协议从包内读取离线资源（保证 `localStorage` 来源稳定），`WKScriptMessageHandler` 调起系统文件选择器与分享；鸿蒙用 `Web` 组件加载 `rawfile/www` 并开启 DOM Storage。
+- **不包含**：第四版之后桌面版才有的多清单、子项、周期任务、专注计时、模板、看板、统计中心等。移动版按第三版功能集实现。
+- **验证**：`npm run test:web`（89 项，playwright-core + 本机 Edge，含离线刷新与响应式）；`node platforms/tests/projects.test.js`（87 项，工程清单 / JSON5 / 图标尺寸 / 同步副本一致性）；Android APK 经 `apksigner verify`、`zipalign -c 4`、`aapt2 dump badging` 校验；Windows 3.5.0 成品包冒烟 7/7。
+- **重新构建**：改完 `platforms/web` 后运行 `npm run mobile:sync` 同步到 iOS 与鸿蒙工程；图标由 `npm run platform:icons` 生成；APK 用 `npm run android:apk` 直编（需 JDK 17 + Android SDK 34）。各平台详细步骤见 [platforms/README.md](platforms/README.md)。
+
 ## 数据与隐私
 
-- 所有数据只保存在本机：`%APPDATA%\小满待办\xiaoman-data.json`（打包后为安装目录对应的用户数据目录；便携版同样写入当前用户的 AppData）。
+- 所有数据只保存在本机：`%APPDATA%\小满待办\xiaoman-data.json`（打包后为安装目录对应的用户数据目录；便携版同样写入当前用户的 AppData）。全平台版的数据保存在各自浏览器 / WebView 的 `localStorage`（键名 `xiaoman.mobile.v1`），各平台数据互不相通，换设备用导出 / 导入备份。
 - 写入采用「临时文件 + 重命名」，数据文件损坏时会自动备份为 `*.corrupt-<时间戳>.bak` 并重新初始化。
 - 不联网、不上传，不需要账号。
 
@@ -181,9 +211,13 @@ npm install          # 安装依赖（若 Electron 二进制下载缓慢，可�
 npm start            # 以开发模式启动桌面应用
 npm test             # 共享逻辑单元测试（18 项：优先级升级、提醒计算、顺延、排序、日历、皮肤与桌宠动作方案）
 npm run test:e2e     # 端到端走查（63 项断言：提醒队列、安静模式、皮肤、桌宠动作与自动轮换、持久化与重启）
-npm run icons        # 重新生成应用图标与托盘图标（需要 Python + Pillow）
+npm run icons        # 重新生成桌面应用图标与托盘图标（需要 Python + Pillow）
 npm run dist         # 打包 Windows 安装包（NSIS）与便携版，输出到 out/
 npm run pack         # 只生成免安装目录，便于快速验证
+npm run test:web     # 全平台版浏览器端到端走查（89 项断言，需要本机 Edge 或 Chrome）
+npm run mobile:sync  # 把 platforms/web 同步到 iOS / 鸿蒙壳工程
+npm run android:apk  # 直编 Android APK（需要 JDK 17 与 Android SDK 34）
+npm run platform:icons  # 生成全平台 PNG 图标（web / Android / iOS / 鸿蒙）
 ```
 
 > 提示：如果启动时出现 `TypeError: Cannot read properties of undefined (reading 'setPath')`，说明当前终端预设了 `ELECTRON_RUN_AS_NODE=1`（会让 Electron 以纯 Node 模式运行），清除该环境变量后再执行即可。
@@ -197,21 +231,26 @@ main.js                 主进程：窗口管理、托盘、存储、提醒调�
 preload.js              contextBridge 安全暴露的 window.xiaoman API
 shared/logic.js         主进程与界面共用的纯逻辑（优先级、提醒时间、顺延、排序、日历）
 src/renderer/           便签（note.*）、日历（calendar.*）、桌宠（pet.*）、桌宠动作设置（behaviors.*）与样式（base / note / calendar / pet / skins / behaviors）
+platforms/              全平台版：web（PWA 源码）、android / ios / harmony（三个原生壳工程）、scripts（同步 / 图标 / 截图 / APK 直编）、tests、README.md
 assets/                 应用图标、托盘图标（含皮肤换色版 tray-spring / tray-winter / tray-goat）
 tests/logic.test.js     npm test 的单元测试（18 项）
 scripts/e2e.js          npm run test:e2e 的端到端脚本
 scripts/afterPack.js    打包后的裁剪钩子（移除用不到的 dxcompiler.dll / dxil.dll）
-scripts/make_icons.py   图标生成脚本
-screenshots/final/      README 中使用的界面截图
+scripts/make_icons.py   桌面图标生成脚本
+screenshots/final/      README 中使用的界面截图（01–25 桌面版，26–31 全平台版）
 screenshots/e2e/        npm run test:e2e 运行时自动输出的过程截图
 ```
 
-打包产物（`out/`，由 `npm run dist` 生成）：
+打包产物（`out-3.5.0/`，3.5.0 本次构建）：
 
 | 文件 | 大小 | 说明 |
 | --- | --- | --- |
-| `XiaomanTodo-Setup-3.0.0.exe` | 约 83 MB | NSIS 安装包（可选安装目录、创建桌面与开始菜单快捷方式） |
-| `XiaomanTodo-Portable-3.0.0.exe` | 约 76.5 MB | 便携版，单个可执行文件，双击即用 |
+| `XiaomanTodo-Setup-3.5.0.exe` | 约 83 MB | Windows NSIS 安装包（可选安装目录、创建桌面与开始菜单快捷方式） |
+| `XiaomanTodo-Portable-3.5.0.exe` | 约 76.5 MB | Windows 便携版，单个可执行文件，双击即用 |
+| `XiaomanTodo-3.5.0-android.apk` | 约 0.24 MB | Android 7.0+ 安装包（调试证书签名，v2/v3 签名已校验） |
+| `XiaomanTodo-3.5.0-web.zip` | 约 0.19 MB | 全平台网页版（PWA），解压即用，也可部署到任意 HTTPS 静态托管 |
+| `XiaomanTodo-3.5.0-ios-project.zip` | 约 0.36 MB | iOS / iPadOS 源码工程（XcodeGen 规范 + Swift + 本地网页资源） |
+| `XiaomanTodo-3.5.0-harmonyos-project.zip` | 约 0.41 MB | 鸿蒙 Stage 源码工程（ArkTS + ArkWeb + rawfile 网页资源） |
 | `win-unpacked/` | 约 256 MB | 免安装目录，可直接运行其中的 `小满待办.exe` |
 
 ### 体积优化说明
@@ -236,15 +275,16 @@ screenshots/e2e/        npm run test:e2e 运行时自动输出的过程截图
 
 ## 版本号约定
 
-- 当前为 **第三版 · v3.0.0**；`package.json` 的 `version`、Git tag、GitHub Release 三者保持一致。
-- 以后每次发布更新，版号依次为「第四版」「第五版」……，对应 `v4.0.0`、`v5.0.0`……，并在 `CHANGELOG.md` 记录变更。
-- 安装包与便携版作为对应 Release 的附件上传，不提交进源码仓库；`CHANGELOG.md` 记录每个版本的变更。
+- 当前为 **第 3.5 版 · v3.5.0**；`package.json` 的 `version`、Git tag、GitHub Release 三者保持一致。
+- 大版本依次为「第四版」「第五版」……，对应 `v4.0.0`、`v5.0.0`……；`X.5.y` 为同一大版本周期内的小版本（功能增强、全平台适配或皮肤与修复），如本次的 `v3.5.0`。发布间隔与上传窗口按 `.workbuddy/release/schedule.json` 的约定执行，并在 `CHANGELOG.md` 记录变更。
+- 安装包、APK 与工程压缩包作为对应 Release 的附件上传，不提交进源码仓库；`CHANGELOG.md` 记录每个版本的变更。
 
 ## 已知限制
 
-- 仅面向 Windows x64 构建与验证；其他平台未做测试。
-- 仅支持单次待办，暂不支持每天 / 每周重复的周期任务。
-- 提醒精度到分钟；应用未运行期间到点的提醒不会补发（重新打开时只有 10 分钟内到点的提醒会触发）。
-- 暂时没有云同步与多设备协作，数据只保存在本机。
+- 桌面版仅在 Windows 10/11 x64 上构建与验证。全平台版中：Web / PWA 已在 Chromium 内核完整走查；Android APK 已编译签名但未在真机 / 模拟器启动；iOS 与鸿蒙工程完整但需在 macOS + Xcode / DevEco Studio 中编译签名（本机为 Windows，未编译、无预编译 IPA / HAP）；iOS / 鸿蒙 / Android 之外的平台未做真机测试。
+- 全平台版与第三版功能集一致，不含多清单、子项、周期任务、专注计时、模板、看板、统计中心等后续版本能力；桌面版同样仅支持单次待办（周期任务等尚未合入当前版本线）。
+- 提醒精度到分钟；应用未运行期间到点的提醒不会补发（重新打开时只有 10 分钟内到点的提醒会触发）。全平台版的提醒依赖页面或系统 WebView 处于运行状态，应用被系统完全关闭后不会补发；iOS 系统通知需先添加到主屏幕且系统 16.4+。
+- 暂时没有云同步与多设备协作：桌面数据保存在本机，全平台版数据保存在各自浏览器 / WebView 的本地存储，换设备请用导出 / 导入备份。
 - 提示音效没有做界面开关，默认开启，可在数据文件里把 `settings.sound` 设为 `false`。
 - 桌宠动作为内置的 6 种，暂不支持导入自定义动作素材；动作方案最多 12 个环节，时长范围 2～30 秒。
+- Android APK 使用调试证书，不能直接上架应用商店；上架 Google Play 需自备 release 签名并打 AAB；iOS 上架需 Apple Developer 账号；鸿蒙需在 DevEco Studio 里配置华为签名。

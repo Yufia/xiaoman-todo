@@ -12,3 +12,14 @@ release-*/
 # 端到端脚本运行时输出的过程截图
 screenshots/e2e/
 *.log
+# 全平台壳工程的本地产物（不提交）
+platforms/android/.build/
+platforms/android/.gradle/
+platforms/android/app/build/
+platforms/ios/build/
+platforms/harmony/.hvigor/
+platforms/harmony/build/
+platforms/harmony/entry/build/
+platforms/harmony/entry/.preview/
+platforms/harmony/oh_modules/
+platforms/harmony/entry/oh_modules/

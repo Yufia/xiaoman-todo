@@ -1,0 +1,34 @@
+# 可选：把本文件复制到仓库的 .github/workflows/ios-unsigned-ipa.yml，推送到 GitHub 后即可在
+# GitHub Actions 的 macOS 运行器上自动编出未签名 IPA（Artifacts 里下载）。
+# 注意：推送 .github/workflows 下的文件需要令牌带 workflow 权限；3.5.0 发布时所用令牌只有 repo 权限，故未自动启用。
+name: Build unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'platforms/web/**'
+      - 'platforms/ios/**'
+
+jobs:
+  ios-unsigned-ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Sync web assets
+        run: node platforms/scripts/sync-web.js
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build unsigned IPA
+        run: |
+          cd platforms/ios
+          chmod +x build-unsigned-ipa.sh
+          ./build-unsigned-ipa.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XiaomanTodo-3.5.0-ios-unsigned
+          path: platforms/ios/build/*.ipa
+          if-no-files-found: error

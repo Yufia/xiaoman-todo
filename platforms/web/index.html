@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="description" content="小满待办 3.5 全平台版 —— 便签、日历与到点提醒，装进手机主屏幕的轻量待办。">
+  <meta name="theme-color" content="#fbf6ea">
+  <meta name="color-scheme" content="light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="小满待办">
+  <meta name="format-detection" content="telephone=no">
+  <title>小满待办 · 把今天，过得刚刚好</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-skin="default">
+  <div class="app" id="app">
+    <div id="reminder-host" class="reminder-host" aria-live="assertive"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" id="brand-mark" aria-hidden="true"></span>
+        <div class="brand-copy">
+          <div class="brand-name">小满待办 <span class="ver-chip">3.5</span></div>
+          <div class="brand-tag" id="brand-tag">把今天，过得刚刚好</div>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" id="btn-skin-quick" aria-label="切换外观" title="切换外观"></button>
+    </header>
+
+    <main class="views">
+      <!-- ───────────── 便签 ───────────── -->
+      <section class="view" id="view-note" aria-label="便签">
+        <section class="hero-card">
+          <div class="hero-row">
+            <div class="hero-date-wrap">
+              <div class="hero-date" id="date-cn">—</div>
+              <div class="hero-sub" id="date-sub">—</div>
+            </div>
+            <div class="ring" id="progress-ring" role="img" aria-label="今日进度">
+              <div class="ring-inner"><span id="progress-percent">0%</span></div>
+            </div>
+          </div>
+          <div class="hero-foot">
+            <span id="progress-text">今天还没有安排</span>
+            <div class="bar" aria-hidden="true"><i id="progress-bar"></i></div>
+          </div>
+        </section>
+
+        <section class="quick-card" aria-label="快速添加">
+          <div class="quick-row">
+            <input type="text" id="quick-input" maxlength="120" placeholder="写下一件小事…" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="待办内容">
+            <button type="button" id="quick-add-btn" class="quick-add-btn" aria-label="添加待办" title="添加待办（回车）"></button>
+          </div>
+          <div class="quick-chips">
+            <label class="chip chip-select prio-2" id="quick-prio-wrap" title="基础重要程度（设有时限后会自动升级）">
+              <span class="dot" aria-hidden="true"></span>
+              <select id="quick-prio" aria-label="基础重要程度"></select>
+              <span class="chip-caret" aria-hidden="true"></span>
+            </label>
+            <label class="chip chip-date" id="quick-date-wrap" title="安排到哪一天">
+              <span class="chip-ico" id="quick-date-ico" aria-hidden="true"></span>
+              <span id="quick-date-label">今天</span>
+              <input type="date" id="quick-date" aria-label="安排日期">
+            </label>
+            <button type="button" class="chip chip-more" id="quick-more" title="设置时间、提醒和备注">
+              <span class="chip-ico" id="quick-more-ico" aria-hidden="true"></span><span>更多选项</span>
+            </button>
+          </div>
+        </section>
+
+        <div class="list-head">
+          <h2>待办事项 <span class="count-pill" id="pending-count">0</span></h2>
+          <span class="sort-hint"><span class="sort-ico" id="sort-ico" aria-hidden="true"></span>智能排序</span>
+        </div>
+        <div id="pending-list" class="task-list"></div>
+        <div id="empty-state" class="empty" hidden>
+          <div class="empty-illus" id="empty-illus" aria-hidden="true"></div>
+          <div class="empty-title">今天还没有待办</div>
+          <p class="empty-text">把心里惦记的事写下来，<br>到点了小满会来叫你。</p>
+          <button type="button" class="btn-soft" data-action="new-task">添加第一件事</button>
+        </div>
+
+        <div class="done-head" id="done-head" hidden>
+          <button type="button" class="done-toggle" id="done-toggle" data-action="toggle-done" aria-expanded="false">
+            <span class="done-caret" id="done-caret" aria-hidden="true"></span>
+            <span>已完成</span><span class="count-pill soft" id="done-count">0</span>
+          </button>
+          <button type="button" class="link-btn" id="clear-done" data-action="clear-done">清空</button>
+        </div>
+        <div id="done-list" class="task-list done-list" hidden></div>
+        <p class="foot-note">未完成的过期待办会自动顺延到今天；越接近截止时间，越会自己往前排。</p>
+      </section>
+
+      <!-- ───────────── 日历 ───────────── -->
+      <section class="view" id="view-calendar" aria-label="日历" hidden>
+        <div class="cal-card">
+          <div class="cal-top">
+            <div class="cal-title" id="cal-title">—</div>
+            <div class="cal-nav">
+              <button type="button" class="cal-today" id="cal-today">回今天</button>
+              <button type="button" class="cal-arrow" data-action="cal-prev" aria-label="上个月"></button>
+              <button type="button" class="cal-arrow" data-action="cal-next" aria-label="下个月"></button>
+            </div>
+          </div>
+          <div class="cal-weekdays" aria-hidden="true">
+            <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+          </div>
+          <div class="cal-grid" id="cal-grid" role="grid" aria-label="月历"></div>
+          <div class="cal-legend">
+            <span><i class="lg prio-3"></i>重要且紧急</span>
+            <span><i class="lg prio-2"></i>重要不紧急</span>
+            <span><i class="lg prio-1"></i>不重要但紧急</span>
+            <span><i class="lg prio-0"></i>不重要不紧急</span>
+          </div>
+        </div>
+        <div class="cal-detail" id="cal-detail"></div>
+      </section>
+
+      <!-- ───────────── 我的 ───────────── -->
+      <section class="view" id="view-mine" aria-label="我的" hidden>
+        <section class="mine-card profile">
+          <div class="profile-mark" id="profile-mark" aria-hidden="true"></div>
+          <div class="profile-name">小满待办</div>
+          <div class="profile-sub">3.5.0 · 全平台版</div>
+          <div class="platform-chip" id="platform-chip">浏览器</div>
+        </section>
+
+        <section class="mine-card">
+          <h3><span class="h3-ico" id="ico-skin" aria-hidden="true"></span>外观</h3>
+          <div class="skin-grid" id="skin-grid"></div>
+        </section>
+
+        <section class="mine-card">
+          <h3><span class="h3-ico" id="ico-bell" aria-hidden="true"></span>到点提醒</h3>
+          <p class="mine-text" id="notify-desc">到点后，小满会在应用内弹出提醒卡片。开启系统通知，切到后台时也能收到。</p>
+          <div class="row-actions">
+            <button type="button" class="btn-primary" id="notify-btn">开启系统通知</button>
+            <button type="button" class="btn-ghost" id="notify-test-btn" hidden>发一条测试通知</button>
+          </div>
+          <p class="fine" id="notify-fine">iPhone / iPad 请先「添加到主屏幕」（iOS 16.4 及以上才支持网页系统通知）；安卓与鸿蒙在浏览器里授权即可。</p>
+        </section>
+
+        <section class="mine-card">
+          <h3><span class="h3-ico" id="ico-stats" aria-hidden="true"></span>小小统计</h3>
+          <div class="stat-grid" id="stat-grid"></div>
+        </section>
+
+        <section class="mine-card">
+          <h3><span class="h3-ico" id="ico-data" aria-hidden="true"></span>数据与备份</h3>
+          <div class="data-actions">
+            <button type="button" class="btn-soft" id="export-btn">导出备份</button>
+            <button type="button" class="btn-soft" id="import-btn">导入备份</button>
+          </div>
+          <button type="button" class="link-btn danger" id="mine-clear-done">清除已完成待办</button>
+          <p class="fine">所有数据只保存在这台设备的本机存储里，不会上传到任何服务器。换设备或清理浏览器数据前，记得先导出备份；桌面版导出的 JSON 也可以导入。</p>
+        </section>
+
+        <section class="mine-card about">
+          <h3><span class="h3-ico" id="ico-info" aria-hidden="true"></span>关于</h3>
+          <p class="mine-text">小满待办 3.5.0（全平台版）—— 一套移动优先的待办应用，可安装到 iPhone / iPad、Android、鸿蒙手机与平板的桌面，也能直接在现代浏览器里使用。</p>
+          <p class="fine">桌面版（Windows）依然是便签 + 日历 + 桌宠三合一的完整体验，可在 GitHub Releases 下载。本应用为开源软件，MIT 许可。</p>
+        </section>
+        <p class="foot-note center">把今天，过得刚刚好。</p>
+      </section>
+    </main>
+
+    <button type="button" class="fab" id="fab" aria-label="新建待办" title="新建待办"></button>
+
+    <nav class="tabbar" aria-label="主导航">
+      <button type="button" class="tab is-active" data-tab="note" aria-current="page">
+        <span class="tab-ico" id="tab-ico-note" aria-hidden="true"></span><span>便签</span>
+      </button>
+      <button type="button" class="tab" data-tab="calendar">
+        <span class="tab-ico" id="tab-ico-cal" aria-hidden="true"></span><span>日历</span>
+      </button>
+      <button type="button" class="tab" data-tab="mine">
+        <span class="tab-ico" id="tab-ico-mine" aria-hidden="true"></span><span>我的</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 新建 / 编辑待办：底部抽屉 -->
+  <div class="sheet-root" id="task-sheet" hidden>
+    <div class="sheet-mask" data-action="close-sheet"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="sheet-title">新建待办</h2>
+        <button type="button" class="icon-btn small" data-action="close-sheet" aria-label="关闭"></button>
+      </div>
+      <div class="sheet-body">
+        <label class="field">
+          <span class="field-label">要做什么</span>
+          <input type="text" id="tm-title" maxlength="120" placeholder="例如：整理周一开会的材料" autocomplete="off" enterkeyhint="next">
+        </label>
+        <label class="field">
+          <span class="field-label">备注 <small>可选</small></span>
+          <textarea id="tm-note" rows="2" maxlength="500" placeholder="补充一点细节、地点或想法…"></textarea>
+        </label>
+        <div class="field">
+          <span class="field-label">基础重要程度 <small>设有时限后会自动升级</small></span>
+          <div class="prio-grid" id="tm-prio-grid" role="radiogroup" aria-label="基础重要程度"></div>
+        </div>
+        <div class="field-grid">
+          <label class="field">
+            <span class="field-label">日期 <small>可选</small></span>
+            <div class="date-field">
+              <input type="date" id="tm-date">
+              <button type="button" class="date-clear" id="tm-date-clear" aria-label="清空日期" title="清空日期"></button>
+            </div>
+          </label>
+          <label class="field">
+            <span class="field-label">时间 <small>可选</small></span>
+            <input type="time" id="tm-time">
+          </label>
+        </div>
+        <label class="field">
+          <span class="field-label">提醒</span>
+          <select id="tm-remind" class="select-field"></select>
+        </label>
+        <p class="rule-hint" id="tm-rule-hint"></p>
+      </div>
+      <div class="sheet-foot">
+        <button type="button" class="btn-danger-ghost" id="tm-delete" data-action="tm-delete" hidden>删除</button>
+        <button type="button" class="btn-primary grow" id="tm-save" data-action="tm-save">保存</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 通用确认抽屉 -->
+  <div class="sheet-root" id="confirm-sheet" hidden>
+    <div class="sheet-mask" data-action="close-confirm"></div>
+    <section class="sheet confirm-sheet" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <h2 id="confirm-title">确认</h2>
+      <p class="confirm-text" id="confirm-text"></p>
+      <div class="confirm-actions">
+        <button type="button" class="btn-ghost" id="confirm-cancel">再想想</button>
+        <button type="button" class="btn-primary" id="confirm-ok">确定</button>
+      </div>
+    </section>
+  </div>
+
+  <input type="file" id="import-file" accept=".json,application/json" hidden>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/logic.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

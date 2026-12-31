@@ -1,0 +1,10 @@
+{
+  "app": {
+    "bundleName": "com.xiaomandesk.todo",
+    "vendor": "xiaomandesk",
+    "versionCode": 3500000,
+    "versionName": "3.5.0",
+    "icon": "$media:app_icon",
+    "label": "$string:app_name"
+  }
+}

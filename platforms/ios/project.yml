@@ -1,0 +1,46 @@
+name: XiaomanTodo
+options:
+  bundleIdPrefix: com.xiaomandesk
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+  developmentLanguage: zh-Hans
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+targets:
+  XiaomanTodo:
+    type: application
+    platform: iOS
+    sources:
+      - path: XiaomanTodo
+        excludes:
+          - Info.plist
+          - web
+      - path: XiaomanTodo/web
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.xiaomandesk.todo
+        PRODUCT_NAME: XiaomanTodo
+        INFOPLIST_FILE: XiaomanTodo/Info.plist
+        MARKETING_VERSION: "3.5.0"
+        CURRENT_PROJECT_VERSION: "35000"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        SWIFT_EMIT_LOC_STRINGS: NO
+        SUPPORTS_MACCATALYST: NO
+schemes:
+  XiaomanTodo:
+    build:
+      targets:
+        XiaomanTodo: all
+    run:
+      config: Debug
+    archive:
+      config: Release

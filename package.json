@@ -1,7 +1,7 @@
 {
   "name": "xiaoman-todo",
-  "version": "3.0.0",
-  "description": "小满待办 —— 便签、日历与桌宠三合一的 Windows 桌面待办小工具",
+  "version": "3.5.0",
+  "description": "小满待办 —— 便签、日历与桌宠三合一的待办小工具；3.5 起提供全平台版（Windows / Web / Android / iOS / 鸿蒙）",
   "main": "main.js",
   "author": "Xiaoman Desk",
   "license": "MIT",
@@ -12,7 +12,11 @@
     "test:e2e": "node scripts/e2e.js",
     "icons": "python scripts/make_icons.py",
     "dist": "npm run icons && electron-builder --win",
-    "pack": "npm run icons && electron-builder --win --dir"
+    "pack": "npm run icons && electron-builder --win --dir",
+    "test:web": "node platforms/tests/web-e2e.js",
+    "mobile:sync": "node platforms/scripts/sync-web.js",
+    "android:apk": "node platforms/scripts/build-android.js",
+    "platform:icons": "node platforms/scripts/make-icons.js"
   },
   "devDependencies": {
     "electron": "38.8.6",

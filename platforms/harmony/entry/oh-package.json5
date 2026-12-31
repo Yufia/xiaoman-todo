@@ -1,0 +1,9 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "小满待办鸿蒙入口模块（ArkWeb 承载离线网页应用）",
+  "main": "",
+  "author": "Xiaoman Desk",
+  "license": "MIT",
+  "dependencies": {}
+}
